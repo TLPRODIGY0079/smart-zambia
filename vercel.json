@@ -6,10 +6,12 @@
   "devCommand": "npm run dev",
   "env": {
     "VITE_SUPABASE_URL": {
-      "description": "Supabase project URL"
+      "description": "Supabase project URL",
+      "type": "string"
     },
     "VITE_SUPABASE_ANON_KEY": {
-      "description": "Supabase anonymous public key"
+      "description": "Supabase anonymous public key",
+      "type": "string"
     }
   },
   "headers": [
