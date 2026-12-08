@@ -7,18 +7,21 @@ export default defineConfig({
       targets: ['defaults', 'not IE 11']
     })
   ],
+  // The application is served from this directory while dependencies remain
+  // installed at the repository root for Netlify builds.
   root: 'smart-zambia-frontend',
-  publicDir: 'smart-zambia-frontend/public',
+  envDir: '..',
+  publicDir: 'public',
   build: {
-    outDir: 'smart-zambia-frontend/dist',
+    outDir: 'dist',
+    emptyOutDir: true,
     assetsDir: 'assets',
     sourcemap: true,
     minify: 'terser',
     rollupOptions: {
       output: {
         manualChunks: {
-          'supabase': ['@supabase/supabase-js'],
-          'vendor': ['leaflet']
+          supabase: ['@supabase/supabase-js']
         }
       }
     }
@@ -27,9 +30,5 @@ export default defineConfig({
     port: 8000,
     host: true,
     open: true
-  },
-  define: {
-    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(process.env.VITE_SUPABASE_URL),
-    'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(process.env.VITE_SUPABASE_ANON_KEY)
   }
 });
