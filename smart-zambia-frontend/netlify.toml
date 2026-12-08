@@ -4,8 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "18"
-  NODE_ENV = "development"
-  NPM_FLAGS = "--legacy-peer-deps"
+  NPM_FLAGS = "--include=dev --legacy-peer-deps"
 
 # Environment variables (set in Netlify dashboard or via CLI)
 # VITE_SUPABASE_URL
