@@ -1,8 +1,8 @@
 // localStorage to Supabase Migration Tool
 // This script migrates existing user data from localStorage to Supabase
 
-import { supabase } from './client.js';
-import { profileService, roleService, checkInsService, achievementsService, tripPlansService, favoritesService, searchHistoryService } from './services.js';
+import { supabase, profileService, roleService } from './client.js';
+import { checkInsService, achievementsService, tripPlansService, favoritesService, searchHistoryService } from './services.js';
 
 /**
  * Detect if user has localStorage data to migrate
