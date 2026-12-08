@@ -2,7 +2,68 @@
 // This script migrates existing user data from localStorage to Supabase
 
 import { supabase } from './client.js';
-import { profileService, roleService, checkInsService, achievementsService, tripPlansService, favoritesService, searchHistoryService } from './services.js';
+import { checkInsService, achievementsService, tripPlansService, favoritesService, searchHistoryService } from './services.js';
+
+// Profile and role helpers are defined here because services.js does not export
+// profileService or roleService. Keep these operations aligned with schema.sql.
+const profileService = {
+  async getProfile(userId) {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (error) throw error;
+    return data;
+  },
+
+  async updateProfile(userId, updates) {
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  async createProfile(userId, profileData) {
+    const { data, error } = await supabase
+      .from('profiles')
+      .insert({ id: userId, ...profileData })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+};
+
+const roleService = {
+  async getUserRoles(userId) {
+    const { data, error } = await supabase
+      .from('user_roles')
+      .select('*')
+      .eq('user_id', userId);
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  async assignRole(userId, role, grantedBy) {
+    const { data, error } = await supabase
+      .from('user_roles')
+      .insert({ user_id: userId, role, granted_by: grantedBy })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+};
 
 /**
  * Detect if user has localStorage data to migrate
