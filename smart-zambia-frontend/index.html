@@ -1065,6 +1065,253 @@
       #mainApp > nav *, #profileTab * { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
 
+
+    
+    /* Smart Zambia — floating glass navigation and dark glass surfaces */
+    :root {
+      --sz-night: #071426;
+      --sz-night-soft: #10223a;
+      --sz-glass: rgba(18, 34, 56, .76);
+      --sz-glass-strong: rgba(12, 25, 43, .9);
+      --sz-glass-line: rgba(220, 235, 255, .16);
+      --sz-glass-highlight: rgba(255, 255, 255, .12);
+      --sz-orange-glow: rgba(232, 93, 4, .28);
+    }
+
+    #mainApp {
+      min-height: 100vh;
+      padding-bottom: max(28px, env(safe-area-inset-bottom));
+      color: #eef4ff;
+      background:
+        radial-gradient(ellipse at 82% 7%, rgba(39, 91, 139, .24), transparent 34%),
+        radial-gradient(ellipse at 8% 45%, rgba(232, 93, 4, .10), transparent 32%),
+        linear-gradient(155deg, #071426 0%, #0b1b30 48%, #101e34 100%);
+    }
+
+    #mainApp > nav {
+      background: rgba(7, 20, 38, .72) !important;
+      border-bottom: 1px solid var(--sz-glass-line) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      backdrop-filter: blur(26px) saturate(160%);
+    }
+
+    #mainApp .glass,
+    #mainApp .destination-card,
+    #mainApp .login-card,
+    #mainApp .modal-content,
+    #mainApp .skeleton-card {
+      background: linear-gradient(145deg, rgba(27, 48, 74, .84), rgba(13, 29, 50, .92));
+      border: 1px solid var(--sz-glass-line);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255,255,255,.08);
+      color: #eef4ff;
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      backdrop-filter: blur(22px) saturate(145%);
+    }
+
+    #mainApp .destination-card {
+      border-radius: 26px;
+    }
+
+    #mainApp .destination-card:hover {
+      border-color: rgba(255, 139, 69, .42);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, .34), 0 0 28px var(--sz-orange-glow);
+    }
+
+    #mainApp .destination-card :is(h1,h2,h3,h4,p,span) {
+      color: inherit;
+    }
+
+    #mainApp .destination-card .text-gray-500,
+    #mainApp .destination-card .text-gray-600,
+    #mainApp .destination-card .text-gray-700 {
+      color: #aebed2 !important;
+    }
+
+    #mainApp .tab-btn.active,
+    #mainApp .tab-btn-icon.active {
+      background: linear-gradient(135deg, #ff781f, #e85d04);
+      box-shadow: 0 8px 24px rgba(232, 93, 4, .34);
+    }
+
+    #mainApp .tab-btn:not(.active),
+    #mainApp .tab-btn-icon:not(.active) {
+      color: #c0ccdc;
+    }
+
+    /* The tablet dock sits above the safe area and floats over the content. */
+    @media (min-width: 769px) and (max-width: 1024px) {
+      #mainApp .tablet-nav {
+        position: fixed !important;
+        z-index: 500;
+        left: 50%;
+        bottom: max(18px, env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        display: flex !important;
+        justify-content: center;
+        gap: 8px;
+        width: max-content;
+        max-width: calc(100vw - 40px);
+        padding: 10px 14px;
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 28px;
+        background: linear-gradient(135deg, rgba(39, 57, 78, .82), rgba(10, 24, 43, .88));
+        box-shadow: 0 18px 48px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.16);
+        -webkit-backdrop-filter: blur(30px) saturate(175%);
+        backdrop-filter: blur(30px) saturate(175%);
+      }
+      #mainApp .tablet-nav .tab-btn-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 16px;
+      }
+      #mainApp { padding-bottom: 112px; }
+    }
+
+    /* iPhone / Android floating bottom navigation */
+    @media (max-width: 768px) {
+      body {
+        background: #071426 !important;
+        color: #eef4ff;
+      }
+
+      #mainApp {
+        padding-bottom: calc(112px + env(safe-area-inset-bottom));
+        background:
+          radial-gradient(ellipse at 88% 12%, rgba(43, 91, 139, .22), transparent 36%),
+          linear-gradient(160deg, #071426 0%, #0c1b30 58%, #101e34 100%);
+      }
+
+      #mainApp > nav {
+        position: relative;
+        z-index: 40;
+        background: rgba(8, 22, 40, .76) !important;
+        border-bottom: 1px solid rgba(255,255,255,.08) !important;
+      }
+
+      #mainApp .mobile-nav {
+        position: fixed !important;
+        z-index: 1000;
+        left: 14px;
+        right: 14px;
+        bottom: max(14px, env(safe-area-inset-bottom));
+        display: grid !important;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 2px;
+        width: auto;
+        padding: 9px 7px calc(9px + env(safe-area-inset-bottom));
+        overflow: visible;
+        border: 1px solid rgba(231, 241, 255, .2) !important;
+        border-radius: 27px;
+        background:
+          linear-gradient(145deg, rgba(74, 91, 112, .72), rgba(13, 28, 48, .88)),
+          rgba(13, 28, 48, .8);
+        box-shadow: 0 18px 48px rgba(0,0,0,.46), inset 0 1px 0 rgba(255,255,255,.2);
+        -webkit-backdrop-filter: blur(34px) saturate(180%);
+        backdrop-filter: blur(34px) saturate(180%);
+        scrollbar-width: none;
+      }
+
+      #mainApp .mobile-nav::-webkit-scrollbar { display: none; }
+
+      #mainApp .mobile-nav .tab-btn {
+        position: relative;
+        display: flex;
+        min-width: 0;
+        min-height: 58px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 6px 1px;
+        border: 0;
+        border-radius: 17px;
+        background: transparent;
+        color: rgba(235, 243, 255, .78);
+        font-size: 9px;
+        line-height: 1.1;
+        font-weight: 600;
+        white-space: nowrap;
+        box-shadow: none;
+        transform: none;
+      }
+
+      #mainApp .mobile-nav .tab-btn i {
+        margin: 0 !important;
+        font-size: 17px;
+        line-height: 1;
+      }
+
+      #mainApp .mobile-nav .tab-btn.active {
+        color: #ff781f;
+        background: transparent;
+        box-shadow: none;
+      }
+
+      #mainApp .mobile-nav .tab-btn.active::after {
+        content: '';
+        position: absolute;
+        bottom: -3px;
+        left: 25%;
+        width: 50%;
+        height: 3px;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #ff9a42, #ff6418);
+        box-shadow: 0 0 12px rgba(255, 111, 35, .6);
+      }
+
+      #mainApp .mobile-nav .tab-btn[onclick*="logoutAPI"] {
+        display: none !important;
+      }
+
+      #mainApp .destination-card {
+        border-radius: 24px;
+        background: linear-gradient(150deg, rgba(28, 49, 75, .94), rgba(13, 29, 50, .97));
+        border-color: rgba(220,235,255,.13);
+      }
+
+      #mainApp .destination-card:hover {
+        transform: none;
+      }
+
+      #mainApp .glass {
+        background: rgba(21, 39, 62, .72);
+        border-color: rgba(225, 238, 255, .15);
+      }
+
+      #mainApp .adventure-badge {
+        bottom: calc(104px + env(safe-area-inset-bottom));
+      }
+
+      #mainApp .achievement-toast {
+        bottom: calc(104px + env(safe-area-inset-bottom));
+        right: 14px;
+        left: 14px;
+      }
+
+      #mainApp .toast-container {
+        top: max(14px, env(safe-area-inset-top));
+        right: 14px;
+        left: 14px;
+        max-width: none;
+      }
+    }
+
+    @media (max-width: 390px) {
+      #mainApp .mobile-nav {
+        left: 9px;
+        right: 9px;
+        padding-left: 4px;
+        padding-right: 4px;
+      }
+      #mainApp .mobile-nav .tab-btn {
+        font-size: 8px;
+      }
+      #mainApp .mobile-nav .tab-btn i {
+        font-size: 16px;
+      }
+    }
+
   </style>
 </head>
 <body>
