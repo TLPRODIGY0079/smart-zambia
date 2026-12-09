@@ -22,11 +22,30 @@ function toggleDarkMode() {
 
 // Initialize dark mode from localStorage
 function initDarkMode() {
-  const darkMode = localStorage.getItem('darkMode');
-  if (darkMode === 'enabled') {
-    document.documentElement.classList.add('dark');
-  } else if (darkMode === null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    document.documentElement.classList.add('dark');
+  const html = document.documentElement;
+  const savedPreference = localStorage.getItem('darkMode');
+  const systemTheme = window.matchMedia
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+
+  // A saved user choice always wins over the device theme.
+  const useDarkMode = savedPreference === 'enabled'
+    || (savedPreference === null && !!systemTheme && systemTheme.matches);
+
+  html.classList.toggle('dark', useDarkMode);
+
+  // Follow system changes only until the user makes a manual choice.
+  if (systemTheme) {
+    const syncWithSystem = (event) => {
+      if (localStorage.getItem('darkMode') === null) {
+        html.classList.toggle('dark', event.matches);
+      }
+    };
+    if (systemTheme.addEventListener) {
+      systemTheme.addEventListener('change', syncWithSystem);
+    } else if (systemTheme.addListener) {
+      systemTheme.addListener(syncWithSystem);
+    }
   }
 }
 
