@@ -2463,6 +2463,7 @@
     // ============================================
     async function activateSupabaseUser(user, profile = null) {
       if (!user) return;
+      if (state.isLoggedIn && state.user?.id === user.id) return;
 
       const email = user.email || '';
       const hadLocalData = email ? loadUserData(email) : false;
