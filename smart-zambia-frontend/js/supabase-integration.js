@@ -13,7 +13,6 @@ window.supabaseState = {
 };
 
 function publishAuthState() {
-  window.supabaseAuth.state = window.supabaseState;
   window.dispatchEvent(new CustomEvent('supabaseAuthChanged', {
     detail: window.supabaseState
   }));
