@@ -275,7 +275,7 @@ export const profileService = {
         id: userId,
         ...profileData
       })
-      .select()
+      .select('id, username, full_name, avatar_url, phone_number, preferred_language, xp_points, level, total_bookings, total_reviews, login_streak, last_login, created_at, updated_at')
       .single();
 
     if (error) throw error;
