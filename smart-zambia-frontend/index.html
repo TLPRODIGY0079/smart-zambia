@@ -1062,6 +1062,19 @@
       #mainApp > nav *, #profileTab * { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
 
+    /* Civic duties: compact responsive card layout */
+    .civic-challenge-track { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; align-items:stretch; }
+    .civic-challenge-card { min-width:0; min-height:154px; display:flex; flex-direction:column; justify-content:space-between; gap:14px; padding:18px !important; border:1px solid rgba(255,255,255,.18); box-shadow:0 8px 20px rgba(15,23,42,.08); scroll-snap-align:start; transition:transform .2s ease,box-shadow .2s ease,filter .2s ease; }
+    .civic-challenge-card > div:first-child { align-items:flex-start; gap:12px; margin-bottom:0 !important; }
+    .civic-challenge-card > div:first-child > div:first-child { width:40px; height:40px; flex:0 0 40px; }
+    .civic-challenge-card > div:first-child i { font-size:18px !important; }
+    .civic-challenge-card h3 { font-size:14px; line-height:1.35; margin-bottom:4px; }
+    .civic-challenge-card p { font-size:12px; line-height:1.45; }
+    .civic-challenge-card:focus-visible,.civic-challenge-track:focus-visible { outline:3px solid #F59E0B; outline-offset:3px; }
+    .civic-challenge-card:hover { transform:translateY(-3px); box-shadow:0 14px 28px rgba(15,23,42,.16); filter:saturate(1.04); }
+    @media (max-width:900px) { .civic-challenge-track { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:640px) { .civic-challenge-track { display:flex; gap:12px; overflow-x:auto; overflow-y:hidden; padding:2px 2px 12px; margin-right:-2px; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; scrollbar-width:thin; } .civic-challenge-card { flex:0 0 min(78vw,260px); min-height:148px; } }
+    @media (prefers-reduced-motion:reduce) { .civic-challenge-card { transition:none; } }
   </style>
 </head>
 <body>
@@ -1325,7 +1338,7 @@
                 <p class="text-sm mb-6" style="color: var(--text-secondary)">
                   Help keep Zambia's tourist destinations safe and accessible. Report issues to earn XP and cash rewards!
                 </p>
-                <div id="civicChallenges" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+                <div id="civicChallenges" class="civic-challenge-track mb-6" tabindex="0" aria-label="Civic duties and safety report categories"></div>
                 
                 <!-- Recent Reports -->
                 <div class="mt-8">
@@ -2780,7 +2793,7 @@
       }
       
       container.innerHTML = window.civicChallenges.map(challenge => `
-        <div class="rounded-2xl p-6 text-white cursor-pointer transition-all hover:scale-105 hover:shadow-xl ${challenge.color}" onclick="startCivicChallenge('${challenge.id}')">
+        <div class="civic-challenge-card rounded-2xl p-5 text-white cursor-pointer transition-all ${challenge.color}" role="button" tabindex="0" onclick="startCivicChallenge('${challenge.id}')">
           <div class="flex items-center gap-4 mb-4">
             <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
               <i class="fas ${challenge.icon} text-2xl"></i>
