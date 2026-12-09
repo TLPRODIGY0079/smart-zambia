@@ -75,10 +75,13 @@ async function loadProfileData() {
     
     // Animate progress bar
     setTimeout(() => {
-      const progressBar = document.getElementById('profileLevelBar');
-      if (progressBar) {
+      const progressBars = [
+        document.getElementById('profileLevelBar'),
+        document.getElementById('profileLevelBarSecondary')
+      ].filter(Boolean);
+      progressBars.forEach(progressBar => {
         progressBar.style.width = `${Math.min(progress, 100)}%`;
-      }
+      });
     }, 300);
     
     // Update level ring (SVG circle)

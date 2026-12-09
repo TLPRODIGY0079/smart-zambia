@@ -11,9 +11,6 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   
   <!-- Supabase Client -->
-  <script type="module" src="/supabase/client.js"></script>
-  <script type="module" src="/supabase/services.js"></script>
-  <script type="module" src="/supabase/migration.js"></script>
   <script type="module" src="/js/supabase-integration.js"></script>
   
   <script>
@@ -41,10 +38,10 @@
     }
   </script>
   <script>
-  // Register Service Worker for offline support
+  // Register the published service worker and bypass intermediary script caches.
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js')
-      .then(reg => console.log('SW registered:', reg))
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then(reg => reg.update().then(() => console.log('SW registered and update checked:', reg)))
       .catch(err => console.log('SW failed:', err));
   }
 </script>
@@ -833,23 +830,258 @@
     #darkModeToggle:hover {
       transform: scale(1.1);
     }
+
+    
+    /* Smart Zambia · Apple-inspired responsive navigation and profile refresh */
+    :root {
+      --sz-ink: #101827;
+      --sz-panel: rgba(255,255,255,.82);
+      --sz-line: rgba(148,163,184,.18);
+      --sz-orange: #E85D04;
+    }
+    .dark {
+      --sz-panel: rgba(22,32,49,.88);
+      --sz-line: rgba(148,163,184,.14);
+    }
+
+    /* Calm, compact top navigation on desktop and tablet */
+    #mainApp > nav {
+      border-bottom: 1px solid var(--sz-line);
+      box-shadow: 0 8px 30px rgba(15,23,42,.07);
+      background: var(--glass-bg);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+    }
+    #mainApp > nav .tab-btn,
+    #mainApp > nav .tab-btn-icon {
+      border-radius: 14px;
+      transition: background .2s ease, color .2s ease, transform .2s ease;
+    }
+    #mainApp > nav .tab-btn:not(.active):hover,
+    #mainApp > nav .tab-btn-icon:not(.active):hover {
+      background: rgba(232,93,4,.09);
+      transform: translateY(-1px);
+    }
+    #mainApp > nav .tablet-nav {
+      gap: 4px;
+      padding: 0 8px;
+    }
+    #mainApp > nav .tablet-nav .tab-btn-icon {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+    }
+
+    /* Profile surface */
+    #profileTab { max-width: 1180px; margin-inline: auto; }
+    #profileTab .profile-hero {
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 30px;
+      background: linear-gradient(125deg,#101827 0%,#1d293d 56%,#8f3a13 145%);
+      box-shadow: 0 18px 55px rgba(15,23,42,.16);
+    }
+    #profileTab .profile-hero > .absolute:first-child {
+      background: linear-gradient(120deg,rgba(232,93,4,.42),rgba(15,23,42,.12) 55%,rgba(245,158,11,.18));
+    }
+    #profileTab .profile-hero .animate-blob { opacity: .32; }
+    #profileTab .profile-hero h1 {
+      letter-spacing: -.045em;
+      line-height: 1.05;
+    }
+    #profileTab .profile-hero .stat-pill {
+      min-width: 112px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.12);
+      border-color: rgba(255,255,255,.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    #profileTab .profile-hero .stat-pill .text-2xl { font-size: 20px; line-height: 1.15; }
+    #profileTab > .grid {
+      align-items: start;
+      gap: 22px;
+    }
+    #profileTab > .grid > div { min-width: 0; }
+    #profileTab > .grid > div > div {
+      border-radius: 22px !important;
+      box-shadow: 0 8px 28px rgba(15,23,42,.045);
+    }
+    #profileTab .stat-card {
+      min-height: 104px;
+      padding: 14px 10px !important;
+      border-width: 1px !important;
+      border-radius: 17px !important;
+      animation: none;
+      opacity: 1;
+    }
+    #profileTab .stat-card .text-4xl { font-size: 28px; line-height: 1.1; }
+    #profileTab h2 { letter-spacing: -.025em; }
+    #profileTab .profile-hero + .grid h2 { font-size: 19px; }
+    #profileTab #recentActivity,
+    #profileTab #profileBookings,
+    #profileTab #profileAchievements,
+    #profileTab #profileFavorites { min-width: 0; }
+    #profileTab .treasure-progress { border-radius: 999px; }
+
+    @media (min-width: 1024px) {
+      #profileTab > .grid { grid-template-columns: minmax(0,1.75fr) minmax(260px,.9fr); }
+      #profileTab > .grid > div:first-child { grid-column: 1; }
+      #profileTab > .grid > div:last-child { grid-column: 2; }
+    }
+
+    @media (max-width: 767px) {
+      body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+      #mainApp > nav {
+        position: sticky;
+        top: 0;
+        border-radius: 0 0 18px 18px;
+        /* A filtered ancestor becomes the containing block for fixed descendants.
+           Disable the nav's glass filter so the mobile bar is fixed to the viewport. */
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #mainApp > nav > div:first-child { min-height: 58px; }
+      #mainApp > nav .mobile-nav {
+        position: fixed;
+        z-index: 1000;
+        left: 50%;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        width: min(96vw, 560px);
+        min-height: 66px;
+        display: flex !important;
+        align-items: center;
+        justify-content: space-around;
+        gap: 2px;
+        padding: 7px 8px;
+        overflow: visible;
+        border: 1px solid rgba(255,255,255,.62);
+        border-radius: 22px;
+        background: rgba(250,250,252,.86);
+        box-shadow: 0 12px 42px rgba(15,23,42,.2);
+        backdrop-filter: saturate(180%) blur(24px);
+        -webkit-backdrop-filter: saturate(180%) blur(24px);
+      }
+      .dark #mainApp > nav .mobile-nav {
+        background: rgba(20,29,44,.88);
+        border-color: rgba(255,255,255,.1);
+      }
+      #mainApp > nav .mobile-nav .tab-btn {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 50px;
+        padding: 6px 2px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        border-radius: 14px;
+        background: transparent;
+        color: var(--text-secondary);
+        font-size: 9px;
+        line-height: 1;
+        white-space: nowrap;
+        box-shadow: none;
+      }
+      #mainApp > nav .mobile-nav .tab-btn i {
+        margin: 0 !important;
+        font-size: 17px;
+      }
+      #mainApp > nav .mobile-nav .tab-btn.active {
+        color: #fff;
+        background: linear-gradient(135deg,#E85D04,#C45508);
+        box-shadow: 0 5px 14px rgba(232,93,4,.24);
+        transform: none;
+      }
+      #mainApp > nav .mobile-nav .tab-btn[onclick] { display: none; }
+      #mainApp > nav .mobile-nav .tab-btn::before { display: none; }
+      #mainApp > nav .mobile-nav .tab-btn span { display: inline; font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn:not(:has(span)) { font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn:not(:has(span)) i { margin-bottom: 1px; }
+      #mainApp > nav .mobile-nav .tab-btn:not(:has(span)) { }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="adventures"] { font-size: 8px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="adventures"] i { font-size: 16px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="discover"] { font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="community"] { font-size: 8px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="bookings"] { font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="planner"] { font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="profile"] { font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="map"] { font-size: 9px; }
+      #mainApp main { padding-bottom: 28px; }
+      .adventure-badge {
+        z-index: 40;
+        left: auto;
+        right: 12px;
+        bottom: calc(86px + env(safe-area-inset-bottom));
+        width: auto;
+        padding: 8px 12px;
+        border-radius: 14px;
+        font-size: 11px;
+        box-shadow: 0 6px 20px rgba(232,93,4,.24);
+      }
+      #profileTab .profile-hero {
+        margin-bottom: 18px;
+        border-radius: 24px;
+      }
+      #profileTab .profile-hero .relative.p-8 {
+        padding: 22px 18px !important;
+      }
+      #profileTab .profile-hero .flex.flex-col.md\:flex-row {
+        gap: 14px;
+      }
+      #profileTab .profile-hero #profileImageContainer {
+        width: 92px;
+        height: 92px;
+        font-size: 34px;
+      }
+      #profileTab .profile-hero h1 {
+        font-size: 29px;
+        margin-bottom: 5px;
+      }
+      #profileTab .profile-hero #profileEmail { font-size: 13px; }
+      #profileTab .profile-hero .stat-pill {
+        min-width: 0;
+        flex: 1 1 28%;
+        padding: 9px 8px;
+      }
+      #profileTab .profile-hero .stat-pill .text-2xl { font-size: 17px; }
+      #profileTab .profile-hero .stat-pill i { font-size: 15px; }
+      #profileTab .profile-hero button[onclick="editProfile()"] {
+        width: 100%;
+        padding: 11px 14px;
+      }
+      #profileTab > .grid { gap: 14px; }
+      #profileTab > .grid > div { gap: 14px; }
+      #profileTab > .grid > div > div { padding: 17px !important; border-radius: 19px !important; }
+      #profileTab .stat-card { min-height: 82px; padding: 11px 7px !important; }
+      #profileTab .stat-card .text-4xl { font-size: 24px; }
+      #profileTab h2 { font-size: 17px !important; margin-bottom: 14px !important; }
+      #profileTab h2 > div { width: 32px !important; height: 32px !important; }
+      #profileTab .grid.grid-cols-2.md\:grid-cols-4 { gap: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #mainApp > nav *, #profileTab * { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+
+    /* Civic duties: compact responsive card layout */
+    .civic-challenge-track { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; align-items:stretch; }
+    .civic-challenge-card { min-width:0; min-height:154px; display:flex; flex-direction:column; justify-content:space-between; gap:14px; padding:18px !important; border:1px solid rgba(255,255,255,.18); box-shadow:0 8px 20px rgba(15,23,42,.08); scroll-snap-align:start; transition:transform .2s ease,box-shadow .2s ease,filter .2s ease; }
+    .civic-challenge-card > div:first-child { align-items:flex-start; gap:12px; margin-bottom:0 !important; }
+    .civic-challenge-card > div:first-child > div:first-child { width:40px; height:40px; flex:0 0 40px; }
+    .civic-challenge-card > div:first-child i { font-size:18px !important; }
+    .civic-challenge-card h3 { font-size:14px; line-height:1.35; margin-bottom:4px; }
+    .civic-challenge-card p { font-size:12px; line-height:1.45; }
+    .civic-challenge-card:focus-visible,.civic-challenge-track:focus-visible { outline:3px solid #F59E0B; outline-offset:3px; }
+    .civic-challenge-card:hover { transform:translateY(-3px); box-shadow:0 14px 28px rgba(15,23,42,.16); filter:saturate(1.04); }
+    @media (max-width:900px) { .civic-challenge-track { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:640px) { .civic-challenge-track { display:flex; gap:12px; overflow-x:auto; overflow-y:hidden; padding:2px 2px 12px; margin-right:-2px; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; scrollbar-width:thin; } .civic-challenge-card { flex:0 0 min(78vw,260px); min-height:148px; } }
+    @media (prefers-reduced-motion:reduce) { .civic-challenge-card { transition:none; } }
   </style>
 </head>
 <body>
-  <script>
-    // Dark mode detection
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.documentElement.classList.add('dark');
-    }
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
-      if (event.matches) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    });
-  </script>
-
   <!-- App Container -->
   <div id="app">
     <!-- Login Screen -->
@@ -982,10 +1214,31 @@
             
             <div class="flex items-center gap-1">
               <!-- Dark Mode Toggle -->
-              <button id="darkModeToggle" onclick="toggleDarkMode()" class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:bg-gray-100 dark:hover:bg-gray-800" title="Toggle dark mode" style="color: var(--text-primary)">
-                <i class="fas fa-moon dark-mode-icon text-xs"></i>
-                <i class="fas fa-sun light-mode-icon hidden text-xs"></i>
+              <button id="darkModeToggle" type="button" aria-label="Switch colour theme" aria-pressed="false" class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:bg-gray-100 dark:hover:bg-gray-800" title="Toggle dark mode" style="color: var(--text-primary)">
+                <i class="fas fa-moon dark-mode-icon text-xs" aria-hidden="true"></i>
+                <i class="fas fa-sun light-mode-icon hidden text-xs" aria-hidden="true"></i>
               </button>
+              <script>
+                // Bind the theme control directly to the button, independent of other script load order.
+                (() => {
+                  const themeButton = document.getElementById('darkModeToggle');
+                  if (!themeButton || themeButton.dataset.themeBound === 'true') return;
+                  themeButton.dataset.themeBound = 'true';
+                  themeButton.addEventListener('click', () => {
+                    const enableDark = !document.documentElement.classList.contains('dark');
+                    document.documentElement.classList.toggle('dark', enableDark);
+                    themeButton.setAttribute('aria-pressed', String(enableDark));
+                    themeButton.title = enableDark ? 'Switch to light mode' : 'Switch to dark mode';
+                    try {
+                      localStorage.setItem('darkMode', enableDark ? 'enabled' : 'disabled');
+                    } catch (error) {
+                      console.warn('Could not save theme preference:', error);
+                    }
+                    console.info('[Smart Zambia] Theme changed:', enableDark ? 'dark' : 'light');
+                  });
+                  themeButton.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
+                })();
+              </script>
               
               <div class="hidden lg:flex items-center gap-1 text-sm ml-1">
                 <div class="w-7 h-7 rounded-full bg-gradient-to-br from-zambia-orange to-zambia-copper flex items-center justify-center text-white font-bold text-xs">
@@ -1096,7 +1349,7 @@
                 <p class="text-sm mb-6" style="color: var(--text-secondary)">
                   Help keep Zambia's tourist destinations safe and accessible. Report issues to earn XP and cash rewards!
                 </p>
-                <div id="civicChallenges" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+                <div id="civicChallenges" class="civic-challenge-track mb-6" tabindex="0" aria-label="Civic duties and safety report categories"></div>
                 
                 <!-- Recent Reports -->
                 <div class="mt-8">
@@ -1660,7 +1913,7 @@
                     <div class="text-sm opacity-90">Explorer Level</div>
                   </div>
                   <div class="bg-white/20 rounded-full h-3 mb-2 overflow-hidden">
-                    <div id="profileLevelBar" class="bg-white rounded-full h-3 transition-all duration-1000" style="width: 0%; box-shadow: 0 0 10px rgba(255,255,255,0.5);"></div>
+                    <div id="profileLevelBarSecondary" class="bg-white rounded-full h-3 transition-all duration-1000" style="width: 0%; box-shadow: 0 0 10px rgba(255,255,255,0.5);"></div>
                   </div>
                   <div class="flex justify-between text-sm opacity-90">
                     <span id="profileCurrentXP">0 XP</span>
@@ -1895,7 +2148,7 @@
   <script src="js/profile.js?v=20241215001"></script>
   <script src="js/api-config.js"></script>
   <script src="js/api-integration.js"></script>
-  <script src="js/quick-wins.js"></script>
+  <script src="js/quick-wins.js?v=20261209-theme-handler"></script>
   <script src="js/enhanced-features.js"></script>
   <script>
     // ============================================
@@ -2551,7 +2804,7 @@
       }
       
       container.innerHTML = window.civicChallenges.map(challenge => `
-        <div class="rounded-2xl p-6 text-white cursor-pointer transition-all hover:scale-105 hover:shadow-xl ${challenge.color}" onclick="startCivicChallenge('${challenge.id}')">
+        <div class="civic-challenge-card rounded-2xl p-5 text-white cursor-pointer transition-all ${challenge.color}" role="button" tabindex="0" onclick="startCivicChallenge('${challenge.id}')">
           <div class="flex items-center gap-4 mb-4">
             <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
               <i class="fas ${challenge.icon} text-2xl"></i>
