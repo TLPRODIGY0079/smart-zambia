@@ -251,10 +251,7 @@ export const profileService = {
 
     const { data, error } = await supabase
       .from('profiles')
-      .update({
-        ...safeUpdates,
-        updated_at: new Date().toISOString()
-      })
+      .update(safeUpdates)
       .eq('id', userId)
       .select('id, username, full_name, avatar_url, phone_number, preferred_language, xp_points, level, total_bookings, total_reviews, login_streak, last_login, created_at, updated_at')
       .single();
