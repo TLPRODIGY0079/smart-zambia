@@ -1214,10 +1214,31 @@
             
             <div class="flex items-center gap-1">
               <!-- Dark Mode Toggle -->
-              <button id="darkModeToggle" onclick="toggleDarkMode()" class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:bg-gray-100 dark:hover:bg-gray-800" title="Toggle dark mode" style="color: var(--text-primary)">
-                <i class="fas fa-moon dark-mode-icon text-xs"></i>
-                <i class="fas fa-sun light-mode-icon hidden text-xs"></i>
+              <button id="darkModeToggle" type="button" aria-label="Switch colour theme" aria-pressed="false" class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:bg-gray-100 dark:hover:bg-gray-800" title="Toggle dark mode" style="color: var(--text-primary)">
+                <i class="fas fa-moon dark-mode-icon text-xs" aria-hidden="true"></i>
+                <i class="fas fa-sun light-mode-icon hidden text-xs" aria-hidden="true"></i>
               </button>
+              <script>
+                // Bind the theme control directly to the button, independent of other script load order.
+                (() => {
+                  const themeButton = document.getElementById('darkModeToggle');
+                  if (!themeButton || themeButton.dataset.themeBound === 'true') return;
+                  themeButton.dataset.themeBound = 'true';
+                  themeButton.addEventListener('click', () => {
+                    const enableDark = !document.documentElement.classList.contains('dark');
+                    document.documentElement.classList.toggle('dark', enableDark);
+                    themeButton.setAttribute('aria-pressed', String(enableDark));
+                    themeButton.title = enableDark ? 'Switch to light mode' : 'Switch to dark mode';
+                    try {
+                      localStorage.setItem('darkMode', enableDark ? 'enabled' : 'disabled');
+                    } catch (error) {
+                      console.warn('Could not save theme preference:', error);
+                    }
+                    console.info('[Smart Zambia] Theme changed:', enableDark ? 'dark' : 'light');
+                  });
+                  themeButton.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
+                })();
+              </script>
               
               <div class="hidden lg:flex items-center gap-1 text-sm ml-1">
                 <div class="w-7 h-7 rounded-full bg-gradient-to-br from-zambia-orange to-zambia-copper flex items-center justify-center text-white font-bold text-xs">
@@ -2127,7 +2148,7 @@
   <script src="js/profile.js?v=20241215001"></script>
   <script src="js/api-config.js"></script>
   <script src="js/api-integration.js"></script>
-  <script src="js/quick-wins.js"></script>
+  <script src="js/quick-wins.js?v=20261209-theme-handler"></script>
   <script src="js/enhanced-features.js"></script>
   <script>
     // ============================================
