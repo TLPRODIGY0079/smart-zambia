@@ -38,10 +38,10 @@
     }
   </script>
   <script>
-  // Register Service Worker for offline support
+  // Register the published service worker and bypass intermediary script caches.
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js')
-      .then(reg => console.log('SW registered:', reg))
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then(reg => reg.update().then(() => console.log('SW registered and update checked:', reg)))
       .catch(err => console.log('SW failed:', err));
   }
 </script>
