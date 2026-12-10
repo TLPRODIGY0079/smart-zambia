@@ -29,7 +29,9 @@ export default defineConfig({
         auth: resolve('smart-zambia-frontend/auth.html'),
         admin: resolve('smart-zambia-frontend/admin.html'),
         civicAdmin: resolve('smart-zambia-frontend/civic-admin.html'),
-        superadmin: resolve('smart-zambia-frontend/superadmin.html')
+        superadmin: resolve('smart-zambia-frontend/superadmin.html'),
+        tourMarketplace: resolve('smart-zambia-frontend/tour-marketplace.html'),
+        guideDashboard: resolve('smart-zambia-frontend/guide-dashboard.html')
       },
       output: {
         manualChunks: {
