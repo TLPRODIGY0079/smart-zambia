@@ -315,6 +315,11 @@ create policy guide_avatars_owner_insert on storage.objects
   for insert to authenticated
   with check (bucket_id = 'guide-avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
+drop policy if exists guide_avatars_admin_insert on storage.objects;
+create policy guide_avatars_admin_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'guide-avatars' and private.has_app_role('admin'));
+
 drop policy if exists guide_avatars_owner_update on storage.objects;
 create policy guide_avatars_owner_update on storage.objects
   for update to authenticated
