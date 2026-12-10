@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Guide Workspace | Smart Zambia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body{font-family:Inter,ui-sans-serif,system-ui;background:#f7f7f3;color:#20231f}
+    .panel{background:white;border:1px solid #e8e8e1;border-radius:18px;box-shadow:0 10px 30px #1c24150a}
+    .pill{border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800}
+  </style>
+</head>
+<body>
+  <header class="bg-white border-b border-stone-200">
+    <div class="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between">
+      <div><p class="text-xs font-extrabold tracking-[.2em] text-orange-700">SMART ZAMBIA</p><h1 class="text-xl font-black">Guide workspace</h1></div>
+      <div class="flex items-center gap-3"><span id="guideEmail" class="text-xs text-stone-500"></span><button id="signOut" class="border rounded-lg px-3 py-2 text-sm font-bold">Sign out</button></div>
+    </div>
+  </header>
+  <main class="max-w-7xl mx-auto px-5 py-8">
+    <section class="panel p-6 md:p-8">
+      <p class="text-xs uppercase tracking-[.2em] font-bold text-orange-700">Your account</p>
+      <div class="mt-2 flex flex-wrap items-center gap-3"><h2 id="guideName" class="text-3xl font-black">Loading…</h2><span id="guideType" class="pill bg-stone-100 text-stone-700">Checking status</span></div>
+      <p id="guideStatus" class="text-sm text-stone-500 mt-2">Verifying your guide access…</p>
+    </section>
+    <section class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
+      <div class="panel p-5"><p class="text-xs text-stone-500">Assigned bookings</p><strong id="bookingCount" class="text-3xl block mt-2">—</strong></div>
+      <div class="panel p-5"><p class="text-xs text-stone-500">Upcoming departures</p><strong id="departureCount" class="text-3xl block mt-2">—</strong></div>
+      <div class="panel p-5"><p class="text-xs text-stone-500">Pending payout</p><strong id="pendingPayout" class="text-2xl block mt-2">—</strong></div>
+      <div class="panel p-5"><p class="text-xs text-stone-500">Completed tours</p><strong id="completedTours" class="text-3xl block mt-2">—</strong></div>
+    </section>
+    <section class="grid lg:grid-cols-2 gap-6 mt-6">
+      <div class="panel p-6"><div class="flex justify-between items-center gap-3"><h3 class="font-extrabold text-lg">My assigned bookings</h3><button id="refresh" class="text-sm font-bold text-orange-700">Refresh</button></div><div id="bookings" class="mt-4 space-y-3 text-sm text-stone-500">Loading bookings…</div></div>
+      <div class="panel p-6"><h3 class="font-extrabold text-lg">My schedule</h3><div id="schedule" class="mt-4 space-y-3 text-sm text-stone-500">Loading schedule…</div></div>
+    </section>
+    <section class="panel p-6 mt-6"><h3 class="font-extrabold text-lg">Payout history</h3><div id="payouts" class="mt-4 overflow-x-auto text-sm text-stone-500">Loading payouts…</div></section>
+    <p id="pageNotice" class="text-sm mt-5 text-stone-500"></p>
+  </main>
+  <script type="module">
+    import { supabase } from '../supabase/client.js';
+    const $=id=>document.getElementById(id);
+    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const fmt=(value,currency='ZMW')=>new Intl.NumberFormat('en-ZM',{style:'currency',currency}).format(Number(value||0));
+    let user=null;
+    async function loadWorkspace(){
+      $('pageNotice').textContent='Loading your guide workspace…';
+      const {data:{session},error:sessionError}=await supabase.auth.getSession();
+      if(sessionError) throw sessionError;
+      user=session?.user;
+      if(!user){$('pageNotice').textContent='Please sign in through Smart Zambia first.';return;}
+      $('guideEmail').textContent=user.email||'Signed in';
+      const {data:role,error:roleError}=await supabase.from('user_roles').select('role').eq('user_id',user.id).eq('role','tour_guide').maybeSingle();
+      if(roleError) throw roleError;
+      if(!role){$('pageNotice').textContent='This account does not have the tour_guide role. Guide access is granted only after Smart Zambia approval.';return;}
+      const {data:profile,error:profileError}=await supabase.from('guide_profiles').select('*').eq('user_id',user.id).maybeSingle();
+      if(profileError) throw profileError;
+      if(!profile){$('pageNotice').textContent='Your guide role is active, but your guide profile has not yet been created. Contact Smart Zambia administration.';return;}
+      $('guideName').textContent=profile.display_name;
+      $('guideType').textContent=profile.guide_type==='partner'?'SMART ZAMBIA PARTNER':'INDEPENDENT GUIDE';
+      $('guideType').className='pill '+(profile.guide_type==='partner'?'bg-green-100 text-green-800':'bg-orange-100 text-orange-800');
+      $('guideStatus').textContent='Verification: '+profile.verification_status+' · Operations: '+profile.operational_status;
+      if(profile.verification_status!=='verified'||profile.operational_status!=='active'){
+        $('pageNotice').textContent='Your profile is not currently active for new bookings. You can still review records assigned to you.';
+      }
+      const [{data:bookings,error:bookingError},{data:departures,error:departureError},{data:payouts,error:payoutError}] = await Promise.all([
+        supabase.from('bookings').select('id,booking_reference,start_date,end_date,group_size,total_price,currency,payment_status,lifecycle_status,assignment_status,destinations(name),tour_packages(title)').eq('tour_guide_id',user.id).order('start_date',{ascending:true}),
+        supabase.from('tour_departures').select('id,starts_at,ends_at,capacity,seats_reserved,status,tour_packages(title)').eq('guide_user_id',user.id).order('starts_at',{ascending:true}),
+        supabase.from('guide_payouts').select('id,amount,currency,status,payout_reference,created_at,paid_at').eq('guide_user_id',user.id).order('created_at',{ascending:false})
+      ]);
+      if(bookingError) throw bookingError;if(departureError) throw departureError;if(payoutError) throw payoutError;
+      const upcoming=(bookings||[]).filter(b=>b.lifecycle_status==='confirmed'&&new Date(b.start_date)>=new Date(new Date().toDateString()));
+      const pending=(payouts||[]).filter(p=>['pending','approved','held'].includes(p.status)).reduce((sum,p)=>sum+Number(p.amount),0);
+      $('bookingCount').textContent=(bookings||[]).length;
+      $('departureCount').textContent=(departures||[]).filter(d=>new Date(d.starts_at)>=new Date()).length;
+      $('pendingPayout').textContent=fmt(pending,'ZMW');
+      $('completedTours').textContent=profile.completed_tours||0;
+      $('bookings').innerHTML=(bookings||[]).length?(bookings||[]).map(b=>'<article class="rounded-xl bg-stone-50 p-4"><div class="flex justify-between gap-3"><strong>'+esc(b.tour_packages?.title||b.destinations?.name||'Tour booking')+'</strong><span class="text-xs font-bold">'+esc(b.lifecycle_status||b.booking_status)+'</span></div><p class="text-xs text-stone-500 mt-2">'+esc(b.booking_reference||b.id)+' · '+esc(b.start_date)+' · '+esc(b.group_size)+' guest(s)</p><p class="text-xs mt-1">Payment: '+esc(b.payment_status)+' · Assignment: '+esc(b.assignment_status)+'</p><strong class="block mt-2">'+fmt(b.total_price,b.currency||'ZMW')+'</strong></article>').join(''):'<p>No bookings have been assigned to your account yet.</p>';
+      $('schedule').innerHTML=(departures||[]).length?(departures||[]).map(d=>'<article class="rounded-xl bg-stone-50 p-4"><strong>'+esc(d.tour_packages?.title||'Scheduled tour')+'</strong><p class="text-xs text-stone-500 mt-2">'+new Date(d.starts_at).toLocaleString()+'</p><p class="text-xs mt-1">'+esc(d.seats_reserved)+' / '+esc(d.capacity)+' seats · '+esc(d.status)+'</p></article>').join(''):'<p>No scheduled departures assigned yet.</p>';
+      $('payouts').innerHTML=(payouts||[]).length?'<table class="w-full text-left"><thead><tr class="border-b"><th class="p-3">Date</th><th class="p-3">Amount</th><th class="p-3">Status</th><th class="p-3">Reference</th></tr></thead><tbody>'+(payouts||[]).map(p=>'<tr class="border-b"><td class="p-3">'+new Date(p.created_at).toLocaleDateString()+'</td><td class="p-3">'+fmt(p.amount,p.currency)+'</td><td class="p-3">'+esc(p.status)+'</td><td class="p-3">'+esc(p.payout_reference||'—')+'</td></tr>').join('')+'</tbody></table>':'No payout records yet.';
+      $('pageNotice').textContent='Your dashboard is private to your account. Booking and payout records are read from Supabase.';
+    }
+    $('refresh').addEventListener('click',()=>loadWorkspace().catch(e=>$('pageNotice').textContent=e.message||'Unable to refresh.'));
+    $('signOut').addEventListener('click',async()=>{await supabase.auth.signOut();location.href='index.html';});
+    loadWorkspace().catch(error=>{$('pageNotice').textContent='Could not load guide workspace: '+(error.message||'Unknown error');});
+  </script>
+</body>
+</html>
