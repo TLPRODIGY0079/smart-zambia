@@ -290,4 +290,51 @@ create policy platform_commissions_owner_admin_read on public.platform_commissio
 revoke insert, update, delete on public.guide_payouts from anon, authenticated;
 revoke insert, update, delete on public.platform_commissions from anon, authenticated;
 
+
+-- Administrators can review applications; applicants cannot approve themselves.
+drop policy if exists guide_application_admin_update on public.tour_guide_applications;
+create policy guide_application_admin_update on public.tour_guide_applications
+  for update to authenticated
+  using (private.has_app_role('admin'))
+  with check (private.has_app_role('admin'));
+
+-- Private verification documents and public profile photos.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('guide-avatars', 'guide-avatars', true, 5242880, array['image/jpeg','image/png','image/webp']),
+  ('guide-verification-docs', 'guide-verification-docs', false, 10485760, array['application/pdf','image/jpeg','image/png'])
+on conflict (id) do nothing;
+
+drop policy if exists guide_avatars_public_read on storage.objects;
+create policy guide_avatars_public_read on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'guide-avatars');
+
+drop policy if exists guide_avatars_owner_insert on storage.objects;
+create policy guide_avatars_owner_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'guide-avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists guide_avatars_owner_update on storage.objects;
+create policy guide_avatars_owner_update on storage.objects
+  for update to authenticated
+  using (bucket_id = 'guide-avatars' and ((storage.foldername(name))[1] = (select auth.uid())::text or private.has_app_role('admin')))
+  with check (bucket_id = 'guide-avatars' and ((storage.foldername(name))[1] = (select auth.uid())::text or private.has_app_role('admin')));
+
+drop policy if exists guide_documents_owner_admin_read_storage on storage.objects;
+create policy guide_documents_owner_admin_read_storage on storage.objects
+  for select to authenticated
+  using (bucket_id = 'guide-verification-docs' and ((storage.foldername(name))[1] = (select auth.uid())::text or private.has_app_role('admin')));
+
+drop policy if exists guide_documents_owner_insert_storage on storage.objects;
+create policy guide_documents_owner_insert_storage on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'guide-verification-docs' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists guide_documents_admin_update_storage on storage.objects;
+create policy guide_documents_admin_update_storage on storage.objects
+  for update to authenticated
+  using (bucket_id = 'guide-verification-docs' and private.has_app_role('admin'))
+  with check (bucket_id = 'guide-verification-docs' and private.has_app_role('admin'));
+
 commit;
