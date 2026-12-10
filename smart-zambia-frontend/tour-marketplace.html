@@ -91,6 +91,9 @@
         <label class="block text-sm font-bold">Languages (comma separated)<input id="guideLanguages" required placeholder="English, Bemba" class="mt-1 w-full border rounded-xl p-3 font-normal"></label>
         <label class="block text-sm font-bold">Qualifications and experience<textarea id="guideCredentials" required rows="4" class="mt-1 w-full border rounded-xl p-3 font-normal"></textarea></label>
         <label class="block text-sm font-bold">Certifications (optional)<textarea id="guideCertifications" rows="2" class="mt-1 w-full border rounded-xl p-3 font-normal"></textarea></label>
+        <label class="block text-sm font-bold">Profile photo (JPG, PNG or WebP)<input id="guideAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 w-full border rounded-xl p-3 font-normal"></label>
+        <label class="block text-sm font-bold">Verification document (PDF, JPG or PNG)<input id="guideDocumentFile" type="file" accept="application/pdf,image/jpeg,image/png" required class="mt-1 w-full border rounded-xl p-3 font-normal"></label>
+        <label class="block text-sm font-bold">Document type<select id="guideDocumentType" required class="mt-1 w-full border rounded-xl p-3 font-normal"><option value="identity">Identity document</option><option value="guide_certificate">Tour guide certificate</option><option value="professional_reference">Professional reference</option><option value="other">Other supporting document</option></select></label>
         <p id="applicationNotice" class="text-sm muted"></p>
         <button id="submitGuideApplication" class="brand text-white rounded-xl px-5 py-3 font-extrabold w-full">Submit independent guide application</button>
       </form>
@@ -225,14 +228,34 @@
       const button=$('submitGuideApplication');
       button.disabled=true; button.textContent='Submitting…';
       try {
+        const documentFile=$('guideDocumentFile').files[0];
+        if(!documentFile) throw new Error('Please attach at least one verification document.');
+        const safeFileName=file=>file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+        const documentPath=currentUser.id+'/'+Date.now()+'-'+safeFileName(documentFile);
+        const {error:documentUploadError}=await supabase.storage.from('guide-verification-docs').upload(documentPath,documentFile,{upsert:false});
+        if(documentUploadError) throw documentUploadError;
+        let avatarUrl=null;
+        const avatarFile=$('guideAvatarFile').files[0];
+        if(avatarFile){
+          const avatarPath=currentUser.id+'/'+Date.now()+'-'+safeFileName(avatarFile);
+          const {error:avatarUploadError}=await supabase.storage.from('guide-avatars').upload(avatarPath,avatarFile,{upsert:false});
+          if(avatarUploadError) throw avatarUploadError;
+          avatarUrl=supabase.storage.from('guide-avatars').getPublicUrl(avatarPath).data.publicUrl;
+        }
         const {error}=await supabase.from('tour_guide_applications').insert({
           user_id:currentUser.id,
-          credentials:{display_name:$('guideName').value.trim(),summary:$('guideCredentials').value.trim(),specialties:$('guideSpecialties').value.split(',').map(v=>v.trim()).filter(Boolean),languages:$('guideLanguages').value.split(',').map(v=>v.trim()).filter(Boolean)},
+          credentials:{display_name:$('guideName').value.trim(),summary:$('guideCredentials').value.trim(),specialties:$('guideSpecialties').value.split(',').map(v=>v.trim()).filter(Boolean),languages:$('guideLanguages').value.split(',').map(v=>v.trim()).filter(Boolean),avatar_url:avatarUrl},
           certifications:$('guideCertifications').value.split('\n').map(v=>v.trim()).filter(Boolean),
           experience_years:Number($('guideExperience').value)
         });
-        if (error) throw error;
-        $('applicationNotice').textContent='Application submitted. Smart Zambia will review your information and verification documents before approval.';
+        if(error) throw error;
+        const {error:documentRecordError}=await supabase.from('guide_verification_documents').insert({
+          guide_user_id:currentUser.id,
+          document_type:$('guideDocumentType').value,
+          storage_path:documentPath
+        });
+        if(documentRecordError) throw documentRecordError;
+        $('applicationNotice').textContent='Application and verification document submitted. Smart Zambia must review your documents before activating your profile.';
         $('guideApplicationForm').reset();
       } catch(error) {
         $('applicationNotice').textContent=error.message||'Unable to submit application.';
