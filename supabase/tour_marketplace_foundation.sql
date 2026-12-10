@@ -17,16 +17,19 @@ create table if not exists public.guide_profiles (
     check (verification_status in ('pending', 'verified', 'rejected', 'suspended')),
   operational_status text not null default 'inactive'
     check (operational_status in ('active', 'inactive', 'suspended')),
-  -- Partner guides are paid under a company-agreed payout rate.
-  partner_payout_rate numeric(7,2) not null default 0
-    check (partner_payout_rate between 0 and 100),
-  -- Independent guides pay Smart Zambia this percentage on completed bookings.
-  platform_commission_rate numeric(7,2) not null default 15
-    check (platform_commission_rate between 0 and 100),
   average_rating numeric(3,2) not null default 0
     check (average_rating between 0 and 5),
   completed_tours integer not null default 0 check (completed_tours >= 0),
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.guide_financial_settings (
+  guide_user_id uuid primary key references public.guide_profiles(user_id) on delete cascade,
+  partner_payout_rate numeric(7,2) not null default 0
+    check (partner_payout_rate between 0 and 100),
+  platform_commission_rate numeric(7,2) not null default 15
+    check (platform_commission_rate between 0 and 100),
   updated_at timestamptz not null default now()
 );
 
@@ -165,6 +168,7 @@ create table if not exists public.platform_commissions (
 
 -- RLS: public discovery sees only approved/active guide profiles and published tours.
 alter table public.guide_profiles enable row level security;
+alter table public.guide_financial_settings enable row level security;
 alter table public.guide_verification_documents enable row level security;
 alter table public.guide_destinations enable row level security;
 alter table public.tour_packages enable row level security;
@@ -193,6 +197,22 @@ create policy guide_profiles_admin_update on public.guide_profiles
 drop policy if exists guide_profiles_admin_insert on public.guide_profiles;
 create policy guide_profiles_admin_insert on public.guide_profiles
   for insert to authenticated
+  with check (private.has_app_role('admin'));
+
+drop policy if exists guide_financial_owner_admin_read on public.guide_financial_settings;
+create policy guide_financial_owner_admin_read on public.guide_financial_settings
+  for select to authenticated
+  using (guide_user_id = (select auth.uid()) or private.has_app_role('admin'));
+
+drop policy if exists guide_financial_admin_insert on public.guide_financial_settings;
+create policy guide_financial_admin_insert on public.guide_financial_settings
+  for insert to authenticated
+  with check (private.has_app_role('admin'));
+
+drop policy if exists guide_financial_admin_update on public.guide_financial_settings;
+create policy guide_financial_admin_update on public.guide_financial_settings
+  for update to authenticated
+  using (private.has_app_role('admin'))
   with check (private.has_app_role('admin'));
 
 drop policy if exists guide_documents_owner_admin_read on public.guide_verification_documents;
@@ -287,6 +307,7 @@ create policy platform_commissions_owner_admin_read on public.platform_commissio
 
 -- These ledgers and booking lifecycle fields are written by trusted server-side
 -- payment/booking workflows, not directly by the browser client.
+revoke insert, update, delete on public.guide_financial_settings from anon, authenticated;
 revoke insert, update, delete on public.guide_payouts from anon, authenticated;
 revoke insert, update, delete on public.platform_commissions from anon, authenticated;
 
