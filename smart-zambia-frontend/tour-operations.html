@@ -150,7 +150,11 @@ $('packageForm').addEventListener('submit',async e=>{
 });
 $('departureForm').addEventListener('submit',async e=>{
  e.preventDefault();try{const guideId=$('departureGuide').value||null;const {data:departure,error}=await supabase.from('tour_departures').insert({package_id:$('departurePackage').value,guide_user_id:guideId,starts_at:new Date($('departureStart').value).toISOString(),ends_at:$('departureEnd').value?new Date($('departureEnd').value).toISOString():null,capacity:Number($('departureCapacity').value),status:'open'}).select('id').single();if(error)throw error;
-  if($('departureGroup').checked){const {error:groupError}=await supabase.from('group_tours').insert({departure_id:departure.id,minimum_participants:Number($('groupMin').value),maximum_participants:Number($('groupMax').value),status:'forming'});if(groupError)throw groupError;}
+  if($('departureGroup').checked){
+   const minimum=Number($('groupMin').value),maximum=Number($('groupMax').value),capacity=Number($('departureCapacity').value);
+   if(minimum<1||maximum<minimum||maximum>capacity)throw new Error('Group limits must be valid and cannot exceed the departure capacity.');
+   const {error:groupError}=await supabase.from('group_tours').insert({departure_id:departure.id,minimum_participants:minimum,maximum_participants:maximum,status:'forming'});if(groupError)throw groupError;
+  }
   e.target.reset();$('groupSettings').classList.add('hidden');await loadAll();notice('Departure created. The public marketplace will show it while it is open and in the future.');
  }catch(err){notice(err.message,true);}
 });
