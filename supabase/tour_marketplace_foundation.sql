@@ -94,11 +94,20 @@ create table if not exists public.group_tours (
   organizer_user_id uuid references auth.users(id) on delete set null,
   minimum_participants integer not null default 2 check (minimum_participants > 0),
   maximum_participants integer not null check (maximum_participants > 0),
+  participants_count integer not null default 0 check (participants_count >= 0),
+  seats_reserved integer not null default 0 check (seats_reserved >= 0),
   status text not null default 'forming'
     check (status in ('forming', 'confirmed', 'full', 'cancelled', 'completed')),
   created_at timestamptz not null default now(),
-  check (maximum_participants >= minimum_participants)
+  check (maximum_participants >= minimum_participants),
+  check (seats_reserved <= maximum_participants)
 );
+
+alter table public.group_tours
+  add column if not exists participants_count integer not null default 0
+    check (participants_count >= 0),
+  add column if not exists seats_reserved integer not null default 0
+    check (seats_reserved >= 0 and seats_reserved <= maximum_participants);
 
 -- Existing bookings are preserved. New lifecycle fields separate payment from
 -- confirmation, assignment, and completion.
@@ -175,10 +184,11 @@ create policy guide_profiles_owner_read on public.guide_profiles
   using (user_id = (select auth.uid()) or private.has_app_role('admin'));
 
 drop policy if exists guide_profiles_owner_update on public.guide_profiles;
-create policy guide_profiles_owner_update on public.guide_profiles
+drop policy if exists guide_profiles_admin_update on public.guide_profiles;
+create policy guide_profiles_admin_update on public.guide_profiles
   for update to authenticated
-  using (user_id = (select auth.uid()) or private.has_app_role('admin'))
-  with check (user_id = (select auth.uid()) or private.has_app_role('admin'));
+  using (private.has_app_role('admin'))
+  with check (private.has_app_role('admin'));
 
 drop policy if exists guide_profiles_admin_insert on public.guide_profiles;
 create policy guide_profiles_admin_insert on public.guide_profiles
