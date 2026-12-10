@@ -2007,14 +2007,18 @@
           
           <div id="destination-map" class="mb-8 h-48 rounded-2xl overflow-hidden"></div>
           
-          <div class="flex flex-col sm:flex-row gap-3">
-            <button onclick="addToWishlistAPI()" class="flex-1 font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #E85D04, #C45508); color: white;">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button onclick="bookDestinationTour()" class="font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #166534, #15803D); color: white;">
+              <i class="fas fa-ticket-alt"></i> Book a Tour
+            </button>
+            <button onclick="addToWishlistAPI()" class="font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #E85D04, #C45508); color: white;">
               <i class="fas fa-heart"></i> Add to Wishlist
             </button>
-            <button onclick="getDirections()" class="flex-1 font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #16A34A, #15803D); color: white;">
+            <button onclick="getDirections()" class="font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #2563EB, #1D4ED8); color: white;">
               <i class="fas fa-directions"></i> Get Directions
             </button>
           </div>
+          <p class="text-xs mt-4" style="color: var(--text-secondary)">Explore scheduled group experiences or arrange a private tour through Smart Zambia.</p>
         </div>
       </div>
     </div>
@@ -2488,6 +2492,57 @@
 
       saveSession();
       initApp();
+      loadProfileFavorites();
+    }
+
+    async function loadProfileFavorites() {
+      const container = document.getElementById('profileFavorites');
+      const user = window.supabaseAuth?.state?.user;
+      if (!container || !user || !window.supabase) return;
+      container.innerHTML = '<p class="text-sm py-4" style="color:var(--text-secondary)">Loading saved destinations…</p>';
+      try {
+        const { data, error } = await window.supabase
+          .from('favorites')
+          .select('destination_id, destinations(id,name,province,description,image_urls)')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        const favorites = (data || []).filter(row => row.destinations);
+        if (!favorites.length) {
+          container.innerHTML = '<div class="text-center py-8 col-span-full" style="color:var(--text-secondary)"><i class="fas fa-heart text-4xl mb-3 opacity-30"></i><p>No saved destinations yet. Add places from the destination details window.</p></div>';
+          return;
+        }
+        container.innerHTML = favorites.map(row => {
+          const dest = row.destinations;
+          const image = Array.isArray(dest.image_urls) ? dest.image_urls[0] : '';
+          const safeName = String(dest.name || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+          const safeProvince = String(dest.province || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+          return '<article class="favorite-card rounded-2xl overflow-hidden border" style="border-color:var(--border-color);background:var(--bg-card)">' +
+            (image ? '<img src="' + String(image).replace(/["<>]/g,'') + '" alt="" class="w-full h-32 object-cover">' : '') +
+            '<div class="p-4"><h3 class="font-bold" style="color:var(--text-primary)">' + safeName + '</h3>' +
+            '<p class="text-xs mt-1" style="color:var(--text-secondary)">' + safeProvince + '</p>' +
+            '<div class="flex gap-2 mt-3"><button class="text-xs font-bold text-zambia-orange" data-open-favorite="' + row.destination_id + '">Explore</button>' +
+            '<button class="text-xs font-bold text-red-600" data-remove-favorite="' + row.destination_id + '">Remove</button></div></div></article>';
+        }).join('');
+        container.querySelectorAll('[data-remove-favorite]').forEach(button => button.addEventListener('click', async () => {
+          const destinationId = button.dataset.removeFavorite;
+          button.disabled = true;
+          const { error: deleteError } = await window.supabase.from('favorites')
+            .delete().eq('user_id', user.id).eq('destination_id', destinationId);
+          if (deleteError) { showToast(deleteError.message || 'Could not remove saved destination.', 'error'); button.disabled = false; return; }
+          await loadProfileFavorites();
+          showToast('Saved destination removed.', 'success');
+        }));
+        container.querySelectorAll('[data-open-favorite]').forEach(button => button.addEventListener('click', () => {
+          const row = favorites.find(item => item.destination_id === button.dataset.openFavorite);
+          const match = destinations.find(item => item.name === row?.destinations?.name);
+          if (match) openDestination(match.id);
+          else window.location.href = 'tour-marketplace.html?destination=' + encodeURIComponent(row?.destinations?.name || '');
+        }));
+      } catch (error) {
+        console.error('Unable to load saved destinations:', error);
+        container.innerHTML = '<p class="text-sm py-4 text-red-600 col-span-full">Saved destinations could not be loaded: ' + String(error.message || 'Unknown error').replace(/[&<>]/g,'') + '</p>';
+      }
     }
 
     async function handleLogin(e) {
@@ -3089,6 +3144,54 @@
         // Save progress
         saveUserData();
       }
+    }
+
+    async function addToWishlistAPI() {
+      const destination = state.currentDestination;
+      const user = window.supabaseAuth?.state?.user;
+      if (!destination) return;
+      if (!user) {
+        showToast('Please sign in to save destinations to your profile.', 'warning');
+        return;
+      }
+      try {
+        const { data: savedDestination, error: lookupError } = await window.supabase
+          .from('destinations')
+          .select('id')
+          .eq('name', destination.name)
+          .maybeSingle();
+        if (lookupError) throw lookupError;
+        if (!savedDestination) {
+          showToast('This destination is not yet connected to the live catalogue. It cannot be saved to your account yet.', 'warning');
+          return;
+        }
+        const { data: existing, error: existingError } = await window.supabase
+          .from('favorites')
+          .select('user_id')
+          .eq('user_id', user.id)
+          .eq('destination_id', savedDestination.id)
+          .maybeSingle();
+        if (existingError) throw existingError;
+        if (!existing) {
+          const { error: insertError } = await window.supabase.from('favorites').insert({
+            user_id: user.id,
+            destination_id: savedDestination.id,
+            collection_name: 'Default'
+          });
+          if (insertError) throw insertError;
+        }
+        if (!state.wishlist.includes(destination.id)) addToWishlist();
+        showToast(existing ? 'This destination is already in your saved places.' : 'Destination saved to your profile.', 'success');
+      } catch (error) {
+        console.error('Unable to save destination:', error);
+        showToast(error.message || 'Unable to save this destination right now.', 'error');
+      }
+    }
+
+    function bookDestinationTour() {
+      if (!state.currentDestination) return;
+      const destinationName = encodeURIComponent(state.currentDestination.name);
+      window.location.href = 'tour-marketplace.html?destination=' + destinationName;
     }
 
     function addToWishlist() {
