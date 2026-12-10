@@ -61,7 +61,7 @@
 import {supabase} from '../supabase/client.js';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let guides=[],destinations=[],packages=[];
+let guides=[],destinations=[],packages=[],financialByGuide=new Map();
 function notice(message,error=false){$('notice').textContent=message;$('notice').className='text-sm '+(error?'text-red-700':'muted');}
 async function authorize(session){
  if(!session?.user){$('loginScreen').classList.remove('hidden');$('adminApp').classList.add('hidden');return;}
@@ -79,10 +79,11 @@ async function loadAll(){
   supabase.from('tour_guide_applications').select('id,user_id,credentials,certifications,experience_years,status,created_at').order('created_at',{ascending:false}),
   supabase.from('destinations').select('id,name,province').order('name'),
   supabase.from('tour_packages').select('id,title,destination_id,is_published').order('title'),
-  supabase.from('tour_departures').select('id,starts_at,status').gte('starts_at',new Date().toISOString())
+  supabase.from('tour_departures').select('id,starts_at,status').gte('starts_at',new Date().toISOString()),
+  supabase.from('guide_financial_settings').select('guide_user_id,platform_commission_rate,partner_payout_rate')
  ]);
  for(const r of results)if(r.error)throw r.error;
- guides=results[0].data||[];const apps=results[1].data||[];destinations=results[2].data||[];packages=results[3].data||[];
+ guides=results[0].data||[];const apps=results[1].data||[];destinations=results[2].data||[];packages=results[3].data||[];financialByGuide=new Map((results[5].data||[]).map(row=>[row.guide_user_id,row]));
  $('guideCount').textContent=guides.length;$('applicationCount').textContent=apps.filter(a=>a.status==='pending').length;$('packageCount').textContent=packages.filter(p=>p.is_published).length;$('departureCount').textContent=(results[4].data||[]).length;
  renderApplications(apps);renderGuides();fillSelects();notice('Tour operations data loaded from Supabase.');
 }
@@ -104,8 +105,10 @@ async function approveApplication(app,button){
  if(!app)return;button.disabled=true;
  try{
   const c=app.credentials||{};
-  const {error:profileError}=await supabase.from('guide_profiles').upsert({user_id:app.user_id,guide_type:'independent',display_name:c.display_name||'Independent guide',biography:c.summary||'',specialties:c.specialties||[],languages:c.languages||[],profile_image_url:c.avatar_url||null,verification_status:'pending',operational_status:'inactive',platform_commission_rate:15},{onConflict:'user_id'});
+  const {error:profileError}=await supabase.from('guide_profiles').upsert({user_id:app.user_id,guide_type:'independent',display_name:c.display_name||'Independent guide',biography:c.summary||'',specialties:c.specialties||[],languages:c.languages||[],profile_image_url:c.avatar_url||null,verification_status:'pending',operational_status:'inactive'},{onConflict:'user_id'});
   if(profileError)throw profileError;
+  const {error:financialError}=await supabase.from('guide_financial_settings').upsert({guide_user_id:app.user_id,platform_commission_rate:15,partner_payout_rate:0},{onConflict:'guide_user_id'});
+  if(financialError)throw financialError;
   const {data:{user}}=await supabase.auth.getUser();
   const {error:updateError}=await supabase.from('tour_guide_applications').update({status:'approved',reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq('id',app.id);
   if(updateError)throw updateError;
@@ -118,10 +121,10 @@ async function rejectApplication(app,button){
  catch(e){notice(e.message,true);button.disabled=false;}
 }
 function renderGuides(){
- $('guides').innerHTML=guides.length?guides.map(g=>'<tr class="border-b"><td class="p-3"><strong>'+esc(g.display_name)+'</strong><p class="text-[10px] muted">'+esc(g.user_id)+'</p></td><td class="p-3"><select class="field" data-field="guide_type" data-id="'+g.user_id+'"><option value="partner" '+(g.guide_type==='partner'?'selected':'')+'>Partner</option><option value="independent" '+(g.guide_type==='independent'?'selected':'')+'>Independent</option></select></td><td class="p-3"><select class="field" data-field="verification_status" data-id="'+g.user_id+'">'+['pending','verified','rejected','suspended'].map(v=>'<option '+(g.verification_status===v?'selected':'')+'>'+v+'</option>').join('')+'</select></td><td class="p-3"><select class="field" data-field="operational_status" data-id="'+g.user_id+'">'+['active','inactive','suspended'].map(v=>'<option '+(g.operational_status===v?'selected':'')+'>'+v+'</option>').join('')+'</select></td><td class="p-3"><input class="field w-24" type="number" min="0" max="100" step=".01" data-field="platform_commission_rate" data-id="'+g.user_id+'" value="'+Number(g.platform_commission_rate||0)+'"></td><td class="p-3"><input class="field w-24" type="number" min="0" max="100" step=".01" data-field="partner_payout_rate" data-id="'+g.user_id+'" value="'+Number(g.partner_payout_rate||0)+'"></td><td class="p-3"><button class="btn primary" data-save="'+g.user_id+'">Save</button></td></tr>').join(''):'<tr><td colspan="7" class="p-4 muted">No guide profiles yet.</td></tr>';
+ $('guides').innerHTML=guides.length?guides.map(g=>{const fin=financialByGuide.get(g.user_id)||{};return '<tr class="border-b"><td class="p-3"><strong>'+esc(g.display_name)+'</strong><p class="text-[10px] muted">'+esc(g.user_id)+'</p></td><td class="p-3"><select class="field" data-field="guide_type" data-id="'+g.user_id+'"><option value="partner" '+(g.guide_type==='partner'?'selected':'')+'>Partner</option><option value="independent" '+(g.guide_type==='independent'?'selected':'')+'>Independent</option></select></td><td class="p-3"><select class="field" data-field="verification_status" data-id="'+g.user_id+'">'+['pending','verified','rejected','suspended'].map(v=>'<option '+(g.verification_status===v?'selected':'')+'>'+v+'</option>').join('')+'</select></td><td class="p-3"><select class="field" data-field="operational_status" data-id="'+g.user_id+'">'+['active','inactive','suspended'].map(v=>'<option '+(g.operational_status===v?'selected':'')+'>'+v+'</option>').join('')+'</select></td><td class="p-3"><input class="field w-24" type="number" min="0" max="100" step=".01" data-financial="platform_commission_rate" data-id="'+g.user_id+'" value="'+Number(fin.platform_commission_rate||0)+'"></td><td class="p-3"><input class="field w-24" type="number" min="0" max="100" step=".01" data-financial="partner_payout_rate" data-id="'+g.user_id+'" value="'+Number(fin.partner_payout_rate||0)+'"></td><td class="p-3"><button class="btn primary" data-save="'+g.user_id+'">Save</button></td></tr>';}).join(''):'<tr><td colspan="7" class="p-4 muted">No guide profiles yet.</td></tr>';
  $('guides').querySelectorAll('[data-save]').forEach(button=>button.addEventListener('click',async()=>{
-  const id=button.dataset.save;const values={};$('guides').querySelectorAll('[data-id="'+id+'"]').forEach(input=>values[input.dataset.field]=input.type==='number'?Number(input.value):input.value);
-  button.disabled=true;const {error}=await supabase.from('guide_profiles').update(values).eq('user_id',id);if(error){notice(error.message,true);button.disabled=false;return;}notice('Guide profile updated.');await loadAll();
+  const id=button.dataset.save;const values={},financial={guide_user_id:id};$('guides').querySelectorAll('[data-id="'+id+'"]').forEach(input=>{if(input.dataset.field)values[input.dataset.field]=input.type==='number'?Number(input.value):input.value;if(input.dataset.financial)financial[input.dataset.financial]=Number(input.value);});
+  button.disabled=true;const {error}=await supabase.from('guide_profiles').update(values).eq('user_id',id);if(error){notice(error.message,true);button.disabled=false;return;}const {error:financialError}=await supabase.from('guide_financial_settings').upsert(financial,{onConflict:'guide_user_id'});if(financialError){notice(financialError.message,true);button.disabled=false;return;}notice('Guide profile and financial terms updated.');await loadAll();
  }));
 }
 function fillSelects(){
@@ -136,7 +139,7 @@ $('partnerForm').addEventListener('submit',async e=>{
  try{
   if(file){const path=userId+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error}=await supabase.storage.from('guide-avatars').upload(path,file);if(error)throw error;avatarUrl=supabase.storage.from('guide-avatars').getPublicUrl(path).data.publicUrl;}
   const {error}=await supabase.from('guide_profiles').insert({user_id:userId,guide_type:'partner',display_name:$('partnerName').value.trim(),profile_image_url:avatarUrl,specialties:$('partnerSpecialties').value.split(',').map(v=>v.trim()).filter(Boolean),languages:$('partnerLanguages').value.split(',').map(v=>v.trim()).filter(Boolean),partner_payout_rate:Number($('partnerPayout').value),verification_status:'pending',operational_status:'inactive'});
-  if(error)throw error;e.target.reset();await loadAll();notice('Partner profile created. Complete verification before activating bookings.');
+  if(error)throw error;const {error:financialError}=await supabase.from('guide_financial_settings').insert({guide_user_id:userId,partner_payout_rate:Number($('partnerPayout').value),platform_commission_rate:0});if(financialError)throw financialError;e.target.reset();await loadAll();notice('Partner profile created. Complete verification before activating bookings.');
  }catch(err){notice(err.message||'Unable to create partner profile.',true);}
 });
 $('assignmentForm').addEventListener('submit',async e=>{
