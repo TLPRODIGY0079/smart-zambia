@@ -88,12 +88,10 @@
       showStatus('');
     });
 
-    try {
-      await import('./js/supabase-integration.js');
-    } catch (error) {
+    import('./js/supabase-integration.js').catch((error) => {
       console.error('Smart Zambia auth module failed to load:', error);
       showStatus('Authentication could not load. Please refresh and try again.', true);
-    }
+    });
 
     document.getElementById('signInForm').addEventListener('submit', async (event) => {
       event.preventDefault();
