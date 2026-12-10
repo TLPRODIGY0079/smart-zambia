@@ -166,7 +166,7 @@
           : {data:[],error:null};
         if (guideError) throw guideError;
         const guideMap = new Map((guides || []).map(g => [g.user_id,g]));
-        const {data: groups, error: groupError} = await supabase.from('group_tours').select('id,departure_id,minimum_participants,maximum_participants,status').in('departure_id',(departures || []).map(d=>d.id));
+        const {data: groups, error: groupError} = await supabase.from('group_tours').select('id,departure_id,minimum_participants,maximum_participants,participants_count,seats_reserved,status').in('departure_id',(departures || []).map(d=>d.id));
         if (groupError) throw groupError;
         const groupMap = new Map((groups || []).map(g=>[g.departure_id,g]));
         const filter = destinationFilter.trim().toLowerCase();
@@ -199,7 +199,7 @@
                   </div>
                   <div class="mt-4 text-sm muted">${guide ? 'Guide: '+escapeHtml(guide.display_name) : 'Smart Zambia will assign an eligible guide after confirmed payment.'}</div>
                   <div class="mt-4 border-t pt-4 flex items-center justify-between gap-3">
-                    <span class="text-xs font-bold ${group ? 'text-green-700':'muted'}">${group ? 'Shared group trip · '+escapeHtml(group.status) : 'Private booking available'}</span>
+                    <span class="text-xs font-bold ${group ? 'text-green-700':'muted'}">${group ? 'Shared group · '+escapeHtml(group.participants_count)+' joined · '+Math.max(0,Number(group.maximum_participants)-Number(group.seats_reserved))+' seats left' : 'Private booking available'}</span>
                     <button class="rounded-xl bg-stone-900 text-white px-4 py-2 text-xs font-bold" data-booking-info="${pkg.id}" data-departure="${departure.id}">Tour details</button>
                   </div>
                 </div>
