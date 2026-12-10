@@ -363,4 +363,20 @@ create policy guide_documents_admin_update_storage on storage.objects
   using (bucket_id = 'guide-verification-docs' and private.has_app_role('admin'))
   with check (bucket_id = 'guide-verification-docs' and private.has_app_role('admin'));
 
+
+-- Explicit Data API grants. RLS remains the row-level authorization boundary.
+grant select on public.guide_profiles to anon, authenticated;
+grant insert, update on public.guide_profiles to authenticated;
+grant select, insert, update on public.guide_financial_settings to authenticated;
+grant select, insert, update on public.guide_verification_documents to authenticated;
+grant select on public.guide_destinations to anon, authenticated;
+grant insert, update, delete on public.guide_destinations to authenticated;
+grant select on public.tour_packages to anon, authenticated;
+grant insert, update, delete on public.tour_packages to authenticated;
+grant select on public.tour_departures to anon, authenticated;
+grant insert, update, delete on public.tour_departures to authenticated;
+grant select on public.group_tours to anon, authenticated;
+grant insert, update, delete on public.group_tours to authenticated;
+grant select on public.guide_payouts, public.platform_commissions to authenticated;
+
 commit;
