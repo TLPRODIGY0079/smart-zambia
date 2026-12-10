@@ -307,7 +307,7 @@ create policy platform_commissions_owner_admin_read on public.platform_commissio
 
 -- These ledgers and booking lifecycle fields are written by trusted server-side
 -- payment/booking workflows, not directly by the browser client.
-revoke insert, update, delete on public.guide_financial_settings from anon, authenticated;
+revoke insert, update, delete on public.guide_financial_settings from anon;
 revoke insert, update, delete on public.guide_payouts from anon, authenticated;
 revoke insert, update, delete on public.platform_commissions from anon, authenticated;
 
