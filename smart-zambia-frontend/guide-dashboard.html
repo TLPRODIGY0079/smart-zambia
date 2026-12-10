@@ -49,9 +49,7 @@
       user=session?.user;
       if(!user){$('pageNotice').textContent='Please sign in through Smart Zambia first.';return;}
       $('guideEmail').textContent=user.email||'Signed in';
-      const {data:role,error:roleError}=await supabase.from('user_roles').select('role').eq('user_id',user.id).eq('role','tour_guide').maybeSingle();
-      if(roleError) throw roleError;
-      if(!role){$('pageNotice').textContent='This account does not have the tour_guide role. Guide access is granted only after Smart Zambia approval.';return;}
+      // A guide workspace is enabled only when Smart Zambia has created a guide profile for this user.
       const {data:profile,error:profileError}=await supabase.from('guide_profiles').select('*').eq('user_id',user.id).maybeSingle();
       if(profileError) throw profileError;
       if(!profile){$('pageNotice').textContent='Your guide role is active, but your guide profile has not yet been created. Contact Smart Zambia administration.';return;}
@@ -69,10 +67,12 @@
       ]);
       if(bookingError) throw bookingError;if(departureError) throw departureError;if(payoutError) throw payoutError;
       const upcoming=(bookings||[]).filter(b=>b.lifecycle_status==='confirmed'&&new Date(b.start_date)>=new Date(new Date().toDateString()));
-      const pending=(payouts||[]).filter(p=>['pending','approved','held'].includes(p.status)).reduce((sum,p)=>sum+Number(p.amount),0);
+      const pending=(payouts||[]).filter(p=>['pending','approved','held'].includes(p.status));
+      const pendingZmw=pending.filter(p=>p.currency==='ZMW').reduce((sum,p)=>sum+Number(p.amount),0);
+      const pendingUsd=pending.filter(p=>p.currency==='USD').reduce((sum,p)=>sum+Number(p.amount),0);
       $('bookingCount').textContent=(bookings||[]).length;
       $('departureCount').textContent=(departures||[]).filter(d=>new Date(d.starts_at)>=new Date()).length;
-      $('pendingPayout').textContent=fmt(pending,'ZMW');
+      $('pendingPayout').textContent=fmt(pendingZmw,'ZMW')+' / '+fmt(pendingUsd,'USD');
       $('completedTours').textContent=profile.completed_tours||0;
       $('bookings').innerHTML=(bookings||[]).length?(bookings||[]).map(b=>'<article class="rounded-xl bg-stone-50 p-4"><div class="flex justify-between gap-3"><strong>'+esc(b.tour_packages?.title||b.destinations?.name||'Tour booking')+'</strong><span class="text-xs font-bold">'+esc(b.lifecycle_status||b.booking_status)+'</span></div><p class="text-xs text-stone-500 mt-2">'+esc(b.booking_reference||b.id)+' · '+esc(b.start_date)+' · '+esc(b.group_size)+' guest(s)</p><p class="text-xs mt-1">Payment: '+esc(b.payment_status)+' · Assignment: '+esc(b.assignment_status)+'</p><strong class="block mt-2">'+fmt(b.total_price,b.currency||'ZMW')+'</strong></article>').join(''):'<p>No bookings have been assigned to your account yet.</p>';
       $('schedule').innerHTML=(departures||[]).length?(departures||[]).map(d=>'<article class="rounded-xl bg-stone-50 p-4"><strong>'+esc(d.tour_packages?.title||'Scheduled tour')+'</strong><p class="text-xs text-stone-500 mt-2">'+new Date(d.starts_at).toLocaleString()+'</p><p class="text-xs mt-1">'+esc(d.seats_reserved)+' / '+esc(d.capacity)+' seats · '+esc(d.status)+'</p></article>').join(''):'<p>No scheduled departures assigned yet.</p>';
