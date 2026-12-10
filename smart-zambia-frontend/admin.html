@@ -1,118 +1,361 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Smart Zambia Admin</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f4f0">
+  <title>Smart Zambia | Control Room</title>
   <style>
-    body { font-family: Inter, sans-serif; background: #f9fafb; padding: 2rem; }
-    .form-container { max-width: 600px; margin: 0 auto; background: white; padding: 2rem; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-    input, select, textarea { width: 100%; padding: 0.75rem; margin: 0.5rem 0; border: 1px solid #ddd; border-radius: 8px; }
-    button { background: #f97316; color: white; padding: 0.75rem 1.5rem; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 1rem; }
-    button:hover { background: #ea580c; }
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap');
+    :root{--paper:#f1f1ed;--white:#fff;--ink:#171717;--muted:#777;--line:#deded8;--red:#e32935;--green:#198754;--shadow:0 18px 50px #1111110b}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}
+    .grain{position:fixed;inset:0;pointer-events:none;opacity:.12;background-image:radial-gradient(#111 0.55px,transparent .55px);background-size:5px 5px;mask-image:linear-gradient(to bottom,#000,transparent 80%)}
+    .shell{min-height:100vh;display:grid;grid-template-columns:250px 1fr;position:relative}
+    aside{background:#181818;color:#f5f5f2;padding:26px 18px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
+    .brand{display:flex;align-items:center;gap:12px;padding:4px 8px 30px;border-bottom:1px solid #ffffff20}
+    .mark{width:38px;height:38px;border:1.5px solid #fff;display:grid;place-items:center;font-weight:800;font-size:20px;letter-spacing:-4px;padding-right:4px}
+    .brand strong{font-size:14px;letter-spacing:.12em}.brand small{display:block;color:#999;font:10px 'DM Mono';margin-top:4px;letter-spacing:.12em}
+    .navlabel{color:#777;font:10px 'DM Mono';letter-spacing:.18em;margin:28px 10px 10px}
+    .nav{display:flex;align-items:center;gap:12px;width:100%;padding:12px 13px;border:0;background:transparent;color:#aaa;text-align:left;border-radius:8px;font-size:13px;margin:2px 0}
+    .nav:hover,.nav.active{background:#ffffff12;color:#fff}.nav.active:before{content:'';width:4px;height:20px;background:var(--red);border-radius:4px;margin-left:-13px;margin-right:9px}
+    .nav .ico{width:18px;text-align:center;font-size:15px}.sidefoot{margin-top:auto;border-top:1px solid #ffffff20;padding:18px 8px 0;color:#777;font:10px 'DM Mono';line-height:1.8}
+    main{padding:30px clamp(18px,4vw,56px) 60px;max-width:1600px;width:100%;margin:0 auto}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:34px}
+    .eyebrow{font:10px 'DM Mono';letter-spacing:.2em;color:#888;text-transform:uppercase}
+    h1{font-size:clamp(25px,3vw,36px);letter-spacing:-.055em;margin:8px 0 4px}.sub{color:var(--muted);font-size:13px}
+    .userbox{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);padding:9px 12px;border-radius:10px}
+    .avatar{width:32px;height:32px;background:#191919;color:white;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700}
+    .userbox strong{font-size:12px;display:block}.userbox small{font:10px 'DM Mono';color:#888}
+    .btn{border:1px solid var(--line);background:white;padding:10px 14px;border-radius:8px;font-size:12px;font-weight:700;color:#222}
+    .btn:hover{border-color:#aaa}.btn.primary{background:var(--ink);border-color:var(--ink);color:white}.btn.danger{color:var(--red);border-color:#f1c7ca}
+    .btn.red{background:var(--red);color:white;border-color:var(--red)}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:26px 0}
+    .stat,.panel{background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+    .stat{padding:20px;min-height:125px}.stathead{display:flex;justify-content:space-between;color:#777;font:10px 'DM Mono';letter-spacing:.1em;text-transform:uppercase}.stat .num{font-size:32px;font-weight:700;letter-spacing:-.06em;margin-top:18px}.dot{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block;margin-right:6px}
+    .panel{padding:22px;margin-top:18px}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:18px}.panelhead h2{font-size:16px;letter-spacing:-.03em;margin:0}.panelhead p{font-size:11px;color:#888;margin:5px 0 0}
+    .toolbar{display:flex;gap:10px;align-items:center}.field{width:100%;background:#fafaf8;border:1px solid var(--line);border-radius:8px;padding:11px 12px;font-size:12px;outline:none;color:#222}.field:focus{border-color:#777;background:#fff}.search{max-width:260px}
+    .tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:680px}th{text-align:left;color:#888;font:10px 'DM Mono';letter-spacing:.1em;text-transform:uppercase;padding:12px;border-bottom:1px solid var(--line)}td{padding:14px 12px;border-bottom:1px solid #eee;font-size:12px}tr:last-child td{border-bottom:0}.destname{font-weight:700}.muted{color:#888;font-size:11px;margin-top:4px}.pill{display:inline-flex;padding:5px 8px;border-radius:30px;background:#f1f1ed;color:#555;font:10px 'DM Mono'}.pill.featured{background:#fff0f0;color:#c3202c}.actions{display:flex;gap:7px}.linkbtn{border:0;background:transparent;color:#333;font-size:11px;font-weight:700;padding:5px}.linkbtn:hover{color:var(--red)}
+    .empty{padding:45px 15px;text-align:center;color:#888;font-size:12px}.empty b{display:block;color:#222;font-size:14px;margin-bottom:6px}
+    .loginwrap{min-height:100vh;display:grid;place-items:center;padding:24px;position:relative}.login{width:min(430px,100%);background:#fff;border:1px solid var(--line);border-radius:16px;padding:34px;box-shadow:0 25px 90px #00000012;position:relative}.login .brand{border:0;padding:0 0 26px;color:#111}.login .mark{border-color:#111}.login .brand small{color:#888}.login h1{font-size:27px;margin:8px 0}.login p{color:#777;font-size:12px;line-height:1.7}.login label,.formgrid label{font-size:11px;font-weight:700;display:block;margin:15px 0 7px}.login .btn{width:100%;margin-top:18px;padding:13px}
+    .notice{padding:11px 13px;border-radius:8px;font-size:11px;margin-top:14px;display:none}.notice.error{display:block;background:#fff0f0;color:#b4232e}.notice.info{display:block;background:#f2f2ee;color:#555}
+    .overlay{position:fixed;inset:0;background:#1119;display:none;align-items:center;justify-content:center;padding:20px;z-index:20}.overlay.open{display:flex}.dialog{width:min(700px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:14px;padding:25px;box-shadow:0 30px 100px #0005}.dialoghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.dialoghead h2{font-size:18px;margin:0}.x{border:0;background:#eee;border-radius:50%;width:30px;height:30px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.span2{grid-column:1/-1}.checkrow{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:15px}.checkrow input{accent-color:var(--red)}.dialogactions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+    .toast{position:fixed;right:22px;bottom:22px;background:#181818;color:#fff;padding:13px 17px;border-radius:9px;font-size:12px;box-shadow:0 10px 35px #0003;display:none;z-index:50}.toast.show{display:block}.hidden{display:none!important}
+    @media(max-width:900px){.shell{grid-template-columns:76px 1fr}aside{padding:22px 10px}.brand{justify-content:center;padding:0 0 25px}.brandtext,.navlabel,.nav span:last-child,.sidefoot{display:none}.nav{justify-content:center;padding:13px 0}.nav.active:before{margin:0 0 0 -8px}.nav .ico{width:auto}.stats{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:560px){.shell{display:block}aside{height:auto;min-height:0;position:relative;flex-direction:row;align-items:center;padding:10px 14px}.brand{padding:0;border:0;margin-right:auto}.brandtext{display:block}.brand .mark{width:32px;height:32px}.navlabel,.sidefoot{display:none}.nav{width:auto;padding:10px}.nav span:last-child{display:none}.nav.active:before{display:none}.top{align-items:flex-start;flex-direction:column}.stats{gap:9px}.stat{padding:14px;min-height:105px}.stat .num{font-size:27px}.panel{padding:15px}.panelhead{align-items:flex-start;flex-direction:column}.toolbar{width:100%;flex-wrap:wrap}.search{max-width:none}.formgrid{grid-template-columns:1fr}.span2{grid-column:auto}.userbox{width:100%}}
   </style>
 </head>
 <body>
-  <div class="form-container">
-    <h1 class="text-2xl font-bold mb-4">Add New Destination</h1>
+<div class="grain"></div>
+<section id="loginScreen" class="loginwrap">
+  <div class="login">
+    <div class="brand"><div class="mark">N·</div><div class="brandtext"><strong>SMART ZAMBIA</strong><small>ADMINISTRATOR ACCESS / 01</small></div></div>
+    <div class="eyebrow">CONTROL ROOM · SECURE ACCESS</div>
+    <h1>Welcome back.</h1>
+    <p>Sign in with your Smart Zambia account. Only accounts explicitly granted the administrator role can enter this control room.</p>
+    <form id="loginForm">
+      <label for="email">EMAIL ADDRESS</label><input class="field" id="email" type="email" autocomplete="username" required placeholder="admin@smartzambia.com">
+      <label for="password">PASSWORD</label><input class="field" id="password" type="password" autocomplete="current-password" required placeholder="Your password">
+      <button class="btn primary" id="loginButton" type="submit">Authenticate <span aria-hidden="true">↗</span></button>
+    </form>
+    <div id="loginNotice" class="notice"></div>
+    <p style="font:10px 'DM Mono';margin-top:24px">AUTHENTICATION: SUPABASE · AUTHORIZATION: DATABASE ROLE</p>
+  </div>
+</section>
+
+<div id="adminApp" class="shell hidden">
+  <aside>
+    <div class="brand"><div class="mark">N·</div><div class="brandtext"><strong>SMART ZAMBIA</strong><small>ADMIN CONSOLE</small></div></div>
+    <div class="navlabel">WORKSPACE</div>
+    <button class="nav active" data-view="overview"><span class="ico">◫</span><span>Overview</span></button>
+    <button class="nav" data-view="destinations"><span class="ico">⌖</span><span>Destinations</span></button>
+    <button class="nav" data-view="civic"><span class="ico">◎</span><span>Civic reports</span></button>
+    <div class="navlabel">SYSTEM</div>
+    <button class="nav" data-view="access"><span class="ico">⛨</span><span>Access & roles</span></button>
+    <div class="sidefoot">SMART ZAMBIA / ZM<br>CONTROL SYSTEM · V1.0</div>
+  </aside>
+  <main>
+    <div class="top">
+      <div><div class="eyebrow" id="crumb">WORKSPACE / OVERVIEW</div><h1 id="pageTitle">System overview</h1><div class="sub" id="pageSub">A live snapshot of the Smart Zambia platform.</div></div>
+      <div class="userbox"><div class="avatar" id="avatar">A</div><div><strong id="adminName">Administrator</strong><small id="adminEmail">ADMIN ACCESS</small></div><button class="btn" id="logoutButton">Sign out</button></div>
+    </div>
+
+    <section id="view-overview">
+      <div class="eyebrow"><span class="dot"></span>LIVE DATABASE SNAPSHOT</div>
+      <div class="stats">
+        <div class="stat"><div class="stathead">Destinations <span>01 / DB</span></div><div class="num" id="statDestinations">—</div></div>
+        <div class="stat"><div class="stathead">Civic reports <span>02 / DB</span></div><div class="num" id="statReports">—</div></div>
+        <div class="stat"><div class="stathead">Bookings <span>03 / DB</span></div><div class="num" id="statBookings">—</div></div>
+        <div class="stat"><div class="stathead">Registered profiles <span>04 / DB</span></div><div class="num" id="statProfiles">—</div></div>
+      </div>
+      <div class="panel"><div class="panelhead"><div><h2>Operations snapshot</h2><p>Counts are read directly from Supabase. No demo figures are displayed.</p></div><button class="btn" id="refreshOverview">↻ Refresh data</button></div><div id="overviewMessage" class="sub">Loading platform data…</div></div>
+    </section>
+
+    <section id="view-destinations" class="hidden">
+      <div class="panel">
+        <div class="panelhead"><div><h2>Destination directory</h2><p>Create, update, search and remove published destination records.</p></div><div class="toolbar"><input id="destinationSearch" class="field search" placeholder="Search name or province…"><button id="addDestination" class="btn primary">＋ Add destination</button></div></div>
+        <div class="tablewrap"><table><thead><tr><th>Destination</th><th>Province</th><th>Category</th><th>Entry price</th><th>Visibility</th><th>Actions</th></tr></thead><tbody id="destinationRows"><tr><td colspan="6" class="empty">Loading destinations…</td></tr></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="view-civic" class="hidden">
+      <div class="panel"><div class="panelhead"><div><h2>Civic reports</h2><p>Dedicated case handling is being integrated in the Civic Admin workspace.</p></div><span class="pill">NEXT MODULE</span></div><p class="sub">The current database already protects report updates behind the administrator role. This shortcut will open the dedicated Civic Admin portal when its Supabase integration is complete.</p><a class="btn" href="civic-admin.html" style="display:inline-block;text-decoration:none;margin-top:15px">Open Civic Admin ↗</a></div>
+    </section>
+
+    <section id="view-access" class="hidden">
+      <div class="panel"><div class="panelhead"><div><h2>Access & roles</h2><p>Authorization is enforced by Supabase Row Level Security, not by hiding buttons.</p></div><span class="pill featured">ADMIN ROLE REQUIRED</span></div><div style="display:flex;align-items:center;gap:14px;padding:16px;background:#f7f7f4;border-radius:10px"><div class="avatar">✓</div><div><strong id="accessEmail">—</strong><div class="muted">Verified session · role: admin</div></div></div><p class="sub" style="margin-top:16px">Role assignment and revocation are intentionally not exposed to this browser client. A secure server-side workflow is required before administrators can grant roles to other accounts.</p></div>
+    </section>
+  </main>
+</div>
+
+<div id="destinationDialog" class="overlay">
+  <div class="dialog">
+    <div class="dialoghead"><div><div class="eyebrow">DESTINATION RECORD</div><h2 id="dialogTitle">Add destination</h2></div><button class="x" id="closeDialog" aria-label="Close">×</button></div>
     <form id="destinationForm">
-      <input name="name" placeholder="Name" required />
-      <input name="province" placeholder="Province (e.g., Southern Province)" required />
-      
-      <select name="category" required>
-        <option value="">Select Category</option>
-        <option value="Nature">Nature</option>
-        <option value="Wildlife">Wildlife</option>
-        <option value="Heritage">Heritage</option>
-        <option value="Adventure">Adventure</option>
-      </select>
-
-      <input type="number" step="0.1" min="0" max="5" name="rating" placeholder="Rating (e.g., 4.9)" required />
-      <textarea name="description" placeholder="Description" rows="4" required></textarea>
-      <input name="image_url" placeholder="Image URL (Unsplash, etc.)" required />
-
-      <input type="number" name="entry_fee_foreign" placeholder="Entry Fee (Foreign, USD)" />
-      <input type="number" name="entry_fee_local" placeholder="Entry Fee (Local, ZMW)" />
-
-      <label class="flex items-center gap-2">
-        <input type="checkbox" name="featured" />
-        <span>Featured</span>
-      </label>
-
-      <input type="number" step="0.0001" name="lat" placeholder="Latitude (e.g., -17.9243)" required />
-      <input type="number" step="0.0001" name="lng" placeholder="Longitude (e.g., 25.8572)" required />
-
-      <textarea name="secrets" placeholder='["Secret 1", "Secret 2"]' rows="2"></textarea>
-      <button type="submit">Save Destination</button>
+      <input type="hidden" id="destinationId">
+      <div class="formgrid">
+        <div><label for="destName">NAME *</label><input class="field" id="destName" required maxlength="160"></div>
+        <div><label for="destProvince">PROVINCE *</label><input class="field" id="destProvince" required placeholder="Southern Province"></div>
+        <div><label for="destCategory">CATEGORY *</label><select class="field" id="destCategory" required><option value="">Choose category</option><option>Nature</option><option>Wildlife</option><option>Heritage</option><option>Adventure</option><option>Culture</option><option>Waterfalls</option><option>National Park</option></select></div>
+        <div><label for="destUsd">ENTRY PRICE (USD)</label><input class="field" id="destUsd" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        <div><label for="destZmw">ENTRY PRICE (ZMW)</label><input class="field" id="destZmw" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        <div><label for="destDiscount">LOCAL DISCOUNT (%)</label><input class="field" id="destDiscount" type="number" min="0" max="100" step="1" value="0"></div>
+        <div><label for="destLat">LATITUDE</label><input class="field" id="destLat" type="number" step="any" min="-90" max="90" placeholder="-17.9243"></div>
+        <div><label for="destLng">LONGITUDE</label><input class="field" id="destLng" type="number" step="any" min="-180" max="180" placeholder="25.8572"></div>
+        <div class="span2"><label for="destDescription">DESCRIPTION</label><textarea class="field" id="destDescription" rows="3" maxlength="5000"></textarea></div>
+        <div class="span2"><label for="destImages">IMAGE URLS (one per line)</label><textarea class="field" id="destImages" rows="2" placeholder="https://…"></textarea></div>
+        <div class="span2"><label for="destSecrets">EXPLORER SECRETS (JSON array)</label><textarea class="field" id="destSecrets" rows="2" placeholder='["Secret viewpoint", "Local tip"]'></textarea></div>
+      </div>
+      <label class="checkrow"><input type="checkbox" id="destFeatured"> Feature this destination on the public site</label>
+      <div id="formNotice" class="notice"></div>
+      <div class="dialogactions"><button type="button" class="btn" id="cancelDialog">Cancel</button><button type="submit" class="btn primary" id="saveDestination">Save destination</button></div>
     </form>
   </div>
+</div>
+<div id="toast" class="toast"></div>
 
-  <script>
-    let authToken = localStorage.getItem('authToken');
+<script type="module">
+  import { supabase } from '../supabase/client.js';
 
-    // Check if user is logged in
-    if (!authToken) {
-      const email = prompt('Enter admin email:');
-      const password = prompt('Enter password:');
-      
-      if (email && password) {
-        fetch('http://localhost:3001/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password })
-        })
-        .then(res => res.json())
-        .then(data => {
-          if (data.token) {
-            authToken = data.token;
-            localStorage.setItem('authToken', authToken);
-            alert('✅ Logged in successfully!');
-          } else {
-            alert('❌ Login failed: ' + (data.error || 'Unknown error'));
-          }
-        })
-        .catch(err => alert('❌ Login error: ' + err.message));
-      }
+  const $ = (id) => document.getElementById(id);
+  let currentUser = null;
+  let destinations = [];
+  let countsLoaded = false;
+
+  function notice(message, type='error') {
+    const el = $('loginNotice');
+    el.textContent = message;
+    el.className = 'notice ' + type;
+  }
+  function toast(message) {
+    const el = $('toast'); el.textContent = message; el.classList.add('show');
+    window.setTimeout(() => el.classList.remove('show'), 3200);
+  }
+  function setBusy(button, busy, label) {
+    if (!button) return;
+    button.disabled = busy;
+    if (busy) { button.dataset.label = button.textContent; button.textContent = label || 'Please wait…'; }
+    else if (button.dataset.label) { button.textContent = button.dataset.label; delete button.dataset.label; }
+  }
+  function showLogin(message='') {
+    $('adminApp').classList.add('hidden');
+    $('loginScreen').classList.remove('hidden');
+    if (message) notice(message);
+  }
+  function showApp(user) {
+    currentUser = user;
+    $('loginScreen').classList.add('hidden');
+    $('adminApp').classList.remove('hidden');
+    const name = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Administrator';
+    $('adminName').textContent = name;
+    $('adminEmail').textContent = user.email || 'ADMIN ACCESS';
+    $('avatar').textContent = name.charAt(0).toUpperCase();
+    $('accessEmail').textContent = user.email || user.id;
+    refreshOverview();
+  }
+  async function authorizeSession(session) {
+    if (!session?.user) { showLogin(); return; }
+    const { data: role, error } = await supabase.from('user_roles')
+      .select('role').eq('user_id', session.user.id).eq('role', 'admin').maybeSingle();
+    if (error) throw error;
+    if (!role) {
+      await supabase.auth.signOut();
+      showLogin('This account does not have administrator access. Contact the system owner.');
+      return;
     }
-
-    document.getElementById('destinationForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const formData = new FormData(e.target);
-      const data = Object.fromEntries(formData);
-
-      // Clean & convert data
-      data.rating = parseFloat(data.rating);
-      data.entry_fee_foreign = data.entry_fee_foreign ? parseInt(data.entry_fee_foreign) : null;
-      data.entry_fee_local = data.entry_fee_local ? parseInt(data.entry_fee_local) : null;
-      data.lat = parseFloat(data.lat);
-      data.lng = parseFloat(data.lng);
-      data.featured = data.featured === 'on'; // checkbox returns 'on' if checked
-      try {
-        data.secrets = data.secrets ? JSON.parse(data.secrets) : [];
-      } catch (err) {
-        alert('Invalid secrets format. Use JSON array like ["Secret 1", "Secret 2"]');
-        return;
-      }
-
-      const res = await fetch('http://localhost:3001/api/admin/destinations', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authToken}`
-        },
-        body: JSON.stringify(data)
+    showApp(session.user);
+  }
+  $('loginForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = $('loginButton'); setBusy(button, true, 'Verifying…');
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: $('email').value.trim(), password: $('password').value
       });
+      if (error) throw error;
+      await authorizeSession(data.session);
+    } catch (error) {
+      notice(error.message || 'Unable to sign in.');
+    } finally { setBusy(button, false); }
+  });
+  $('logoutButton').addEventListener('click', async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) toast(error.message); else showLogin('You have signed out.');
+  });
+  // Keep the auth callback lightweight; database work runs after it returns.
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') {
+      currentUser = null;
+      showLogin();
+    }
+  });
 
-      if (res.ok) {
-        alert('✅ Destination saved!');
-        e.target.reset();
-      } else {
-        const error = await res.json().catch(() => ({ error: 'Unknown error' }));
-        alert('❌ Failed: ' + (error.error || 'Server error'));
-      }
-    });
-  </script>
+  const titles = {
+    overview:['System overview','A live snapshot of the Smart Zambia platform.'],
+    destinations:['Destination management','Keep Zambia’s destination directory accurate and up to date.'],
+    civic:['Civic operations','Review and manage reports submitted by citizens.'],
+    access:['Access & roles','Review your administrator permissions and security boundary.']
+  };
+  document.querySelectorAll('.nav[data-view]').forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('.nav').forEach(item => item.classList.remove('active'));
+    button.classList.add('active');
+    const view = button.dataset.view;
+    Object.keys(titles).forEach(key => $('view-' + key).classList.toggle('hidden', key !== view));
+    $('pageTitle').textContent = titles[view][0];
+    $('pageSub').textContent = titles[view][1];
+    $('crumb').textContent = 'WORKSPACE / ' + view.toUpperCase();
+    if (view === 'destinations') loadDestinations();
+  }));
+
+  async function countRows(table) {
+    const { count, error } = await supabase.from(table).select('*', { count:'exact', head:true });
+    if (error) throw error;
+    return count ?? 0;
+  }
+  async function refreshOverview() {
+    $('overviewMessage').textContent = 'Reading live Supabase data…';
+    try {
+      const [dest, reports, bookings, profiles] = await Promise.all([
+        countRows('destinations'), countRows('civic_reports'), countRows('bookings'), countRows('profiles')
+      ]);
+      $('statDestinations').textContent = dest.toLocaleString();
+      $('statReports').textContent = reports.toLocaleString();
+      $('statBookings').textContent = bookings.toLocaleString();
+      $('statProfiles').textContent = profiles.toLocaleString();
+      $('overviewMessage').textContent = 'All four metrics were retrieved successfully from the connected database.';
+      countsLoaded = true;
+    } catch (error) {
+      $('overviewMessage').textContent = 'Some metrics could not be loaded: ' + error.message;
+    }
+  }
+  $('refreshOverview').addEventListener('click', refreshOverview);
+
+  function escapeHtml(value='') {
+    return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  }
+  async function loadDestinations() {
+    $('destinationRows').innerHTML = '<tr><td colspan="6" class="empty">Loading destination records…</td></tr>';
+    const { data, error } = await supabase.from('destinations')
+      .select('id,name,slug,province,category,description,latitude,longitude,featured,price_usd,price_zmw,local_discount_percentage,image_urls,secrets,updated_at')
+      .order('name', { ascending:true });
+    if (error) {
+      $('destinationRows').innerHTML = '<tr><td colspan="6" class="empty">Unable to load destinations: ' + escapeHtml(error.message) + '</td></tr>';
+      return;
+    }
+    destinations = data || [];
+    renderDestinations();
+  }
+  function renderDestinations() {
+    const query = $('destinationSearch').value.trim().toLowerCase();
+    const filtered = destinations.filter(d => [d.name,d.province,d.category].some(v => String(v || '').toLowerCase().includes(query)));
+    if (!filtered.length) {
+      $('destinationRows').innerHTML = '<tr><td colspan="6" class="empty"><b>No destinations found</b>Try another search or add a destination.</td></tr>';
+      return;
+    }
+    $('destinationRows').innerHTML = filtered.map(d => {
+      const fee = [d.price_usd != null ? '$' + Number(d.price_usd).toFixed(2) : '', d.price_zmw != null ? 'K' + Number(d.price_zmw).toFixed(2) : ''].filter(Boolean).join(' / ') || 'Not set';
+      return '<tr><td><div class="destname">' + escapeHtml(d.name) + '</div><div class="muted">' + escapeHtml(d.slug) + '</div></td>' +
+        '<td>' + escapeHtml(d.province) + '</td><td><span class="pill">' + escapeHtml(d.category) + '</span></td>' +
+        '<td>' + escapeHtml(fee) + '</td><td>' + (d.featured ? '<span class="pill featured">FEATURED</span>' : '<span class="pill">STANDARD</span>') + '</td>' +
+        '<td><div class="actions"><button class="linkbtn" data-edit="' + d.id + '">Edit</button><button class="linkbtn" data-delete="' + d.id + '">Delete</button></div></td></tr>';
+    }).join('');
+    $('destinationRows').querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => openEditor(btn.dataset.edit)));
+    $('destinationRows').querySelectorAll('[data-delete]').forEach(btn => btn.addEventListener('click', () => deleteDestination(btn.dataset.delete)));
+  }
+  $('destinationSearch').addEventListener('input', renderDestinations);
+
+  function openEditor(id=null) {
+    const item = id ? destinations.find(d => d.id === id) : null;
+    $('destinationForm').reset();
+    $('destinationId').value = item?.id || '';
+    $('dialogTitle').textContent = item ? 'Update destination' : 'Add destination';
+    $('destName').value = item?.name || '';
+    $('destProvince').value = item?.province || '';
+    $('destCategory').value = item?.category || '';
+    $('destUsd').value = item?.price_usd ?? '';
+    $('destZmw').value = item?.price_zmw ?? '';
+    $('destDiscount').value = item?.local_discount_percentage ?? 0;
+    $('destLat').value = item?.latitude ?? '';
+    $('destLng').value = item?.longitude ?? '';
+    $('destDescription').value = item?.description || '';
+    $('destImages').value = (item?.image_urls || []).join('\n');
+    $('destSecrets').value = item?.secrets ? JSON.stringify(item.secrets, null, 2) : '[]';
+    $('destFeatured').checked = !!item?.featured;
+    $('formNotice').className = 'notice'; $('formNotice').textContent = '';
+    $('destinationDialog').classList.add('open');
+  }
+  function closeEditor() { $('destinationDialog').classList.remove('open'); }
+  $('addDestination').addEventListener('click', () => openEditor());
+  $('closeDialog').addEventListener('click', closeEditor);
+  $('cancelDialog').addEventListener('click', closeEditor);
+  $('destinationDialog').addEventListener('click', e => { if (e.target === $('destinationDialog')) closeEditor(); });
+  function makeSlug(name) {
+    return name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  }
+  $('destinationForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const id = $('destinationId').value;
+    const name = $('destName').value.trim();
+    let secrets;
+    try { secrets = JSON.parse($('destSecrets').value || '[]'); if (!Array.isArray(secrets)) throw new Error('Secrets must be a JSON array.'); }
+    catch (error) { $('formNotice').textContent = error.message; $('formNotice').className='notice error'; return; }
+    const numberOrNull = value => value === '' ? null : Number(value);
+    const payload = {
+      name, slug:makeSlug(name), province:$('destProvince').value.trim(), category:$('destCategory').value,
+      description:$('destDescription').value.trim() || null,
+      latitude:numberOrNull($('destLat').value), longitude:numberOrNull($('destLng').value),
+      featured:$('destFeatured').checked, price_usd:numberOrNull($('destUsd').value),
+      price_zmw:numberOrNull($('destZmw').value), local_discount_percentage:Number($('destDiscount').value || 0),
+      image_urls:$('destImages').value.split('\n').map(v=>v.trim()).filter(Boolean), secrets
+    };
+    const button = $('saveDestination'); setBusy(button,true,'Saving…');
+    try {
+      const query = id
+        ? supabase.from('destinations').update(payload).eq('id',id).select().single()
+        : supabase.from('destinations').insert({...payload,created_by:currentUser.id}).select().single();
+      const { error } = await query;
+      if (error) throw error;
+      closeEditor(); toast(id ? 'Destination updated.' : 'Destination created.');
+      await loadDestinations(); await refreshOverview();
+    } catch (error) {
+      $('formNotice').textContent = error.message || 'Unable to save destination.';
+      $('formNotice').className = 'notice error';
+    } finally { setBusy(button,false); }
+  });
+  async function deleteDestination(id) {
+    const item = destinations.find(d => d.id === id);
+    if (!item || !window.confirm('Delete "' + item.name + '"? This cannot be undone.')) return;
+    const { error } = await supabase.from('destinations').delete().eq('id',id);
+    if (error) { toast('Delete failed: ' + error.message); return; }
+    toast('Destination deleted.'); await loadDestinations(); await refreshOverview();
+  }
+
+  // Restore only a valid Supabase session, then independently verify its admin role.
+  supabase.auth.getSession().then(({data,error}) => {
+    if (error) { showLogin(error.message); return; }
+    if (data.session) authorizeSession(data.session).catch(error => showLogin(error.message));
+  });
+</script>
 </body>
 </html>

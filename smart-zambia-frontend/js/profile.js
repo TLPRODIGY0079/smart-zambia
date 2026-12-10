@@ -75,10 +75,13 @@ async function loadProfileData() {
     
     // Animate progress bar
     setTimeout(() => {
-      const progressBar = document.getElementById('profileLevelBar');
-      if (progressBar) {
+      const progressBars = [
+        document.getElementById('profileLevelBar'),
+        document.getElementById('profileLevelBarSecondary')
+      ].filter(Boolean);
+      progressBars.forEach(progressBar => {
         progressBar.style.width = `${Math.min(progress, 100)}%`;
-      }
+      });
     }, 300);
     
     // Update level ring (SVG circle)
@@ -446,7 +449,8 @@ function editProfile() {
             <label class="block text-sm font-semibold mb-2" style="color: var(--text-secondary)">
               <i class="fas fa-envelope mr-2 text-zambia-orange"></i>Email
             </label>
-            <input type="email" id="editProfileEmail" required class="input-field" value="${currentUser.email || ''}" placeholder="your@email.com">
+            <input type="email" id="editProfileEmail" required readonly class="input-field opacity-70" value="${currentUser.email || ''}" placeholder="your@email.com">
+            <p class="text-xs mt-2" style="color: var(--text-secondary)">Email changes require a separate verification step.</p>
           </div>
           
           <div class="mb-6">
@@ -491,78 +495,103 @@ function closeProfileEditModal() {
   }
 }
 
-function saveProfileChanges(event) {
+async function saveProfileChanges(event) {
   event.preventDefault();
-  
+
   const name = document.getElementById('editProfileName').value.trim();
-  const email = document.getElementById('editProfileEmail').value.trim();
   const location = document.getElementById('editProfileLocation').value.trim();
   const bio = document.getElementById('editProfileBio').value.trim();
-  
-  if (!name || !email) {
-    if (window.showToast) {
-      window.showToast('Name and email are required!', 'error');
-    } else {
-      alert('Name and email are required!');
-    }
+
+  if (!name) {
+    if (window.showToast) window.showToast('Your name is required!', 'error');
+    else alert('Your name is required!');
     return;
   }
-  
-  // Update user data in state
-  if (!window.state) window.state = {};
-  if (!window.state.user) window.state.user = {};
-  
-  const oldName = window.state.user.name;
-  
-  window.state.user.name = name;
-  window.state.user.email = email;
-  window.state.user.location = location;
-  window.state.user.bio = bio;
 
-  if (typeof window.checkProfileSecret === 'function') {
-    window.checkProfileSecret(bio);
+  const saveButton = event.submitter || event.target.querySelector('button[type="submit"]');
+  if (saveButton) {
+    saveButton.disabled = true;
+    saveButton.dataset.originalText = saveButton.innerHTML;
+    saveButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
   }
-  
-  // Save to localStorage using the new system
-  if (window.saveUserData) {
-    window.saveUserData();
-  } else if (window.saveSession) {
-    window.saveSession();
-  }
-  
-  // Update UI elements
-  const profileName = document.getElementById('profileName');
-  const profileEmail = document.getElementById('profileEmail');
-  const profileInitial = document.getElementById('profileInitial');
-  const userWelcome = document.getElementById('userWelcome');
-  const userInitial = document.getElementById('userInitial');
-  
-  if (profileName) profileName.textContent = name;
-  if (profileEmail) profileEmail.textContent = email;
-  if (profileInitial) profileInitial.textContent = name.charAt(0).toUpperCase();
-  if (userWelcome) userWelcome.textContent = name;
-  if (userInitial) userInitial.textContent = name.charAt(0).toUpperCase();
-  
-  // Close modal
-  closeProfileEditModal();
-  
-  // Show success message
-  if (window.showAchievementToast) {
-    window.showAchievementToast('Profile Updated!', 'Your profile has been successfully updated');
-  } else if (window.showToast) {
-    window.showToast('Profile updated successfully!', 'success');
-  }
-  
-  // Award XP for first profile update
-  if (oldName !== name && !localStorage.getItem('profileUpdated')) {
-    localStorage.setItem('profileUpdated', 'true');
-    if (window.addScore) {
-      window.addScore(15);
+
+  try {
+    const oldName = window.state?.user?.name || '';
+    const authUser = window.supabaseState?.user;
+    if (!authUser || !window.supabaseAuth?.updateProfile) {
+      throw new Error('Your Supabase session is not ready. Please sign in again and retry.');
     }
-    if (window.showAchievementToast) {
-      setTimeout(() => {
-        window.showAchievementToast('Bonus XP!', '+15 XP for updating your profile');
-      }, 1000);
+
+    // Persist the supported profile field in Supabase before updating the UI.
+    const savedProfile = await window.supabaseAuth.updateProfile({ full_name: name });
+
+    if (!window.state) window.state = {};
+    if (!window.state.user) window.state.user = {};
+    window.state.user.id = authUser.id;
+    window.state.user.email = authUser.email || '';
+    window.state.user.name = savedProfile.full_name || name;
+
+    // Location and bio are not columns in the current profiles schema.
+    // Keep them in the existing local user data until a schema change is approved.
+    window.state.user.location = location;
+    window.state.user.bio = bio;
+
+    if (typeof window.checkProfileSecret === 'function') {
+      window.checkProfileSecret(bio);
+    }
+
+    if (window.saveUserData) window.saveUserData();
+    else if (window.saveSession) window.saveSession();
+
+    const profileName = document.getElementById('profileName');
+    const profileEmail = document.getElementById('profileEmail');
+    const profileInitial = document.getElementById('profileInitial');
+    const profileLocation = document.getElementById('profileLocation');
+    const profileBio = document.getElementById('profileBio');
+    const userWelcome = document.getElementById('userWelcome');
+    const userInitial = document.getElementById('userInitial');
+
+    if (profileName) profileName.textContent = window.state.user.name;
+    if (profileEmail) profileEmail.textContent = window.state.user.email;
+    if (profileInitial) profileInitial.textContent = name.charAt(0).toUpperCase();
+    if (userWelcome) userWelcome.textContent = name;
+    if (userInitial) userInitial.textContent = name.charAt(0).toUpperCase();
+
+    if (profileLocation) {
+      if (location) {
+        const locationText = profileLocation.querySelector('span');
+        if (locationText) locationText.textContent = location;
+        profileLocation.classList.remove('hidden');
+      } else profileLocation.classList.add('hidden');
+    }
+    if (profileBio) {
+      profileBio.textContent = bio;
+      profileBio.classList.toggle('hidden', !bio);
+    }
+
+    closeProfileEditModal();
+
+    if (window.showToast) {
+      window.showToast('Profile name saved to your account.', 'success');
+    } else {
+      alert('Profile updated successfully!');
+    }
+
+    if (oldName !== name && !localStorage.getItem('profileUpdated')) {
+      localStorage.setItem('profileUpdated', 'true');
+      if (window.addScore) window.addScore(15);
+    }
+  } catch (error) {
+    console.error('Unable to save profile:', error);
+    if (window.showToast) window.showToast(error.message || 'Unable to save your profile.', 'error');
+    else alert(error.message || 'Unable to save your profile.');
+  } finally {
+    if (saveButton) {
+      saveButton.disabled = false;
+      if (saveButton.dataset.originalText) {
+        saveButton.innerHTML = saveButton.dataset.originalText;
+        delete saveButton.dataset.originalText;
+      }
     }
   }
 }
