@@ -202,10 +202,11 @@
     const { error } = await supabase.auth.signOut();
     if (error) toast(error.message); else showLogin('You have signed out.');
   });
-  supabase.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_OUT') { currentUser = null; showLogin(); }
-    else if (event === 'INITIAL_SESSION' && session) {
-      authorizeSession(session).catch(error => showLogin(error.message));
+  // Keep the auth callback lightweight; database work runs after it returns.
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') {
+      currentUser = null;
+      showLogin();
     }
   });
 
