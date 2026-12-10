@@ -2007,14 +2007,18 @@
           
           <div id="destination-map" class="mb-8 h-48 rounded-2xl overflow-hidden"></div>
           
-          <div class="flex flex-col sm:flex-row gap-3">
-            <button onclick="addToWishlistAPI()" class="flex-1 font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #E85D04, #C45508); color: white;">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button onclick="bookDestinationTour()" class="font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #166534, #15803D); color: white;">
+              <i class="fas fa-ticket-alt"></i> Book a Tour
+            </button>
+            <button onclick="addToWishlistAPI()" class="font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #E85D04, #C45508); color: white;">
               <i class="fas fa-heart"></i> Add to Wishlist
             </button>
-            <button onclick="getDirections()" class="flex-1 font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #16A34A, #15803D); color: white;">
+            <button onclick="getDirections()" class="font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #2563EB, #1D4ED8); color: white;">
               <i class="fas fa-directions"></i> Get Directions
             </button>
           </div>
+          <p class="text-xs mt-4" style="color: var(--text-secondary)">Explore scheduled group experiences or arrange a private tour through Smart Zambia.</p>
         </div>
       </div>
     </div>
@@ -3089,6 +3093,54 @@
         // Save progress
         saveUserData();
       }
+    }
+
+    async function addToWishlistAPI() {
+      const destination = state.currentDestination;
+      const user = window.supabaseAuth?.state?.user;
+      if (!destination) return;
+      if (!user) {
+        showToast('Please sign in to save destinations to your profile.', 'warning');
+        return;
+      }
+      try {
+        const { data: savedDestination, error: lookupError } = await window.supabase
+          .from('destinations')
+          .select('id')
+          .eq('name', destination.name)
+          .maybeSingle();
+        if (lookupError) throw lookupError;
+        if (!savedDestination) {
+          showToast('This destination is not yet connected to the live catalogue. It cannot be saved to your account yet.', 'warning');
+          return;
+        }
+        const { data: existing, error: existingError } = await window.supabase
+          .from('favorites')
+          .select('user_id')
+          .eq('user_id', user.id)
+          .eq('destination_id', savedDestination.id)
+          .maybeSingle();
+        if (existingError) throw existingError;
+        if (!existing) {
+          const { error: insertError } = await window.supabase.from('favorites').insert({
+            user_id: user.id,
+            destination_id: savedDestination.id,
+            collection_name: 'Default'
+          });
+          if (insertError) throw insertError;
+        }
+        if (!state.wishlist.includes(destination.id)) addToWishlist();
+        showToast(existing ? 'This destination is already in your saved places.' : 'Destination saved to your profile.', 'success');
+      } catch (error) {
+        console.error('Unable to save destination:', error);
+        showToast(error.message || 'Unable to save this destination right now.', 'error');
+      }
+    }
+
+    function bookDestinationTour() {
+      if (!state.currentDestination) return;
+      const destinationName = encodeURIComponent(state.currentDestination.name);
+      window.location.href = 'tour-marketplace.html?destination=' + destinationName;
     }
 
     function addToWishlist() {
