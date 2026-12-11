@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tour Operations | Smart Zambia</title><script src="https://cdn.tailwindcss.com"></script>
+<style>body{font-family:Inter,system-ui;background:#f7f6f2;color:#20231f}.panel{background:#fff;border:1px solid #e7e4dc;border-radius:18px;box-shadow:0 10px 28px #211a1008}.field{width:100%;border:1px solid #ddd9d0;border-radius:10px;padding:10px 12px;background:#fff}.btn{border-radius:10px;padding:10px 14px;font-size:12px;font-weight:800}.primary{background:#202b23;color:white}.muted{color:#777d75}.tag{font-size:10px;font-weight:800;padding:5px 8px;border-radius:999px;background:#f2f0e9}</style>
+</head>
+<body>
+<section id="loginScreen" class="min-h-screen grid place-items-center p-5">
+  <form id="loginForm" class="panel p-8 w-full max-w-md"><p class="text-xs font-extrabold tracking-[.2em] text-orange-700">SMART ZAMBIA / OPERATIONS</p><h1 class="text-3xl font-black mt-2">Tour management</h1><p class="muted text-sm mt-2">Administrator access only.</p><label class="block text-xs font-bold mt-6">EMAIL<input id="email" class="field mt-1" type="email" required></label><label class="block text-xs font-bold mt-4">PASSWORD<input id="password" class="field mt-1" type="password" required></label><button class="btn primary w-full mt-5">Sign in</button><p id="loginNotice" class="text-sm text-red-700 mt-3"></p></form>
+</section>
+<div id="adminApp" class="hidden">
+<header class="bg-white border-b"><div class="max-w-7xl mx-auto px-5 py-4 flex justify-between items-center"><div><p class="text-xs tracking-[.2em] font-black text-orange-700">SMART ZAMBIA</p><h1 class="font-black text-xl">Tour operations console</h1></div><div class="flex items-center gap-3"><span id="adminEmail" class="text-xs muted"></span><button id="logout" class="btn border">Sign out</button></div></div></header>
+<main class="max-w-7xl mx-auto px-5 py-8 space-y-7">
+<section class="grid md:grid-cols-4 gap-4"><div class="panel p-5"><p class="text-xs muted">Guide profiles</p><strong id="guideCount" class="text-3xl">—</strong></div><div class="panel p-5"><p class="text-xs muted">Pending applications</p><strong id="applicationCount" class="text-3xl">—</strong></div><div class="panel p-5"><p class="text-xs muted">Published packages</p><strong id="packageCount" class="text-3xl">—</strong></div><div class="panel p-5"><p class="text-xs muted">Upcoming departures</p><strong id="departureCount" class="text-3xl">—</strong></div></section>
+
+<section class="panel p-6"><div class="flex justify-between items-center gap-3 flex-wrap"><div><h2 class="font-black text-xl">Independent guide applications</h2><p class="text-xs muted mt-1">Review the submitted details and private verification documents before approval.</p></div><button id="refresh" class="btn border">Refresh</button></div><div id="applications" class="mt-5 space-y-4">Loading applications…</div></section>
+
+<section class="panel p-6"><div class="flex justify-between items-center flex-wrap gap-3"><div><h2 class="font-black text-xl">Guide directory</h2><p class="text-xs muted mt-1">Manage partner and independent guide status, commission and payout rates.</p></div></div><div class="overflow-x-auto mt-5"><table class="w-full text-left text-xs min-w-[900px]"><thead><tr class="border-b text-stone-500"><th class="p-3">Guide</th><th class="p-3">Type</th><th class="p-3">Verification</th><th class="p-3">Operations</th><th class="p-3">Commission %</th><th class="p-3">Partner payout %</th><th class="p-3">Save</th></tr></thead><tbody id="guides"><tr><td colspan="7" class="p-4 muted">Loading guide profiles…</td></tr></tbody></table></div></section>
+
+<section class="grid lg:grid-cols-2 gap-6">
+<div class="panel p-6"><h2 class="font-black text-xl">Add Smart Zambia partner guide</h2><p class="text-xs muted mt-1">The guide must already have a Smart Zambia account. Enter their Auth user UUID.</p><form id="partnerForm" class="grid sm:grid-cols-2 gap-3 mt-4">
+<label class="text-xs font-bold">AUTH USER UUID<input id="partnerUserId" class="field mt-1" required placeholder="UUID from the user record"></label>
+<label class="text-xs font-bold">DISPLAY NAME<input id="partnerName" class="field mt-1" required></label>
+<label class="text-xs font-bold">PARTNER PAYOUT RATE %<input id="partnerPayout" class="field mt-1" type="number" min="0" max="100" step=".01" value="70" required></label>
+<label class="text-xs font-bold">PROFILE PHOTO<input id="partnerAvatar" class="field mt-1" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label class="text-xs font-bold sm:col-span-2">SPECIALTIES<input id="partnerSpecialties" class="field mt-1" placeholder="Wildlife, culture, hiking"></label>
+<label class="text-xs font-bold sm:col-span-2">LANGUAGES<input id="partnerLanguages" class="field mt-1" placeholder="English, Bemba"></label>
+<button class="btn primary sm:col-span-2">Create partner profile</button></form></div>
+
+<div class="panel p-6"><h2 class="font-black text-xl">Assign guide to destination</h2><p class="text-xs muted mt-1">Only approved destination assignments appear in public guide discovery.</p><form id="assignmentForm" class="space-y-3 mt-4"><label class="block text-xs font-bold">GUIDE<select id="assignmentGuide" class="field mt-1" required></select></label><label class="block text-xs font-bold">DESTINATION<select id="assignmentDestination" class="field mt-1" required></select></label><label class="flex items-center gap-2 text-xs"><input id="assignmentPrimary" type="checkbox"> Primary destination for this guide</label><button class="btn primary">Save destination assignment</button></form></div>
+</section>
+
+<section class="grid lg:grid-cols-2 gap-6">
+<div class="panel p-6"><h2 class="font-black text-xl">Create tour package</h2><form id="packageForm" class="grid sm:grid-cols-2 gap-3 mt-4">
+<label class="text-xs font-bold sm:col-span-2">DESTINATION<select id="packageDestination" class="field mt-1" required></select></label>
+<label class="text-xs font-bold sm:col-span-2">TOUR TITLE<input id="packageTitle" class="field mt-1" required></label>
+<label class="text-xs font-bold sm:col-span-2">DESCRIPTION<textarea id="packageDescription" class="field mt-1" rows="2"></textarea></label>
+<label class="text-xs font-bold">PRICE ZMW<input id="packageZmw" class="field mt-1" type="number" min="0" step=".01"></label>
+<label class="text-xs font-bold">PRICE USD<input id="packageUsd" class="field mt-1" type="number" min="0" step=".01"></label>
+<label class="text-xs font-bold">PRICING MODEL<select id="packagePricing" class="field mt-1"><option value="per_person">Per person</option><option value="per_group">Per group</option><option value="private">Private</option></select></label>
+<label class="text-xs font-bold">DURATION MINUTES<input id="packageDuration" class="field mt-1" type="number" min="1" value="120"></label>
+<label class="text-xs font-bold">MIN GROUP SIZE<input id="packageMin" class="field mt-1" type="number" min="1" value="1"></label>
+<label class="text-xs font-bold">MAX GROUP SIZE<input id="packageMax" class="field mt-1" type="number" min="1" value="8"></label>
+<label class="sm:col-span-2 flex gap-2 text-xs items-center"><input id="packagePublished" type="checkbox"> Publish this package to the public marketplace</label>
+<button class="btn primary sm:col-span-2">Create package</button></form></div>
+
+<div class="panel p-6"><h2 class="font-black text-xl">Schedule a departure</h2><form id="departureForm" class="space-y-3 mt-4">
+<label class="block text-xs font-bold">TOUR PACKAGE<select id="departurePackage" class="field mt-1" required></select></label>
+<label class="block text-xs font-bold">ASSIGNED GUIDE<select id="departureGuide" class="field mt-1"><option value="">Auto-assign after payment</option></select></label>
+<label class="block text-xs font-bold">START DATE & TIME<input id="departureStart" class="field mt-1" type="datetime-local" required></label>
+<label class="block text-xs font-bold">END DATE & TIME<input id="departureEnd" class="field mt-1" type="datetime-local"></label>
+<label class="block text-xs font-bold">CAPACITY<input id="departureCapacity" class="field mt-1" type="number" min="1" value="8" required></label>
+<label class="flex gap-2 text-xs items-center"><input id="departureGroup" type="checkbox"> Enable shared group trip for this departure</label>
+<div id="groupSettings" class="hidden grid grid-cols-2 gap-3"><label class="text-xs font-bold">MIN PARTICIPANTS<input id="groupMin" class="field mt-1" type="number" min="1" value="2"></label><label class="text-xs font-bold">MAX PARTICIPANTS<input id="groupMax" class="field mt-1" type="number" min="1" value="8"></label></div>
+<button class="btn primary w-full">Create scheduled departure</button></form></div>
+</section>
+<p id="notice" class="text-sm muted"></p>
+</main></div>
+<script type="module">
+import {supabase} from '../supabase/client.js';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let guides=[],destinations=[],packages=[],financialByGuide=new Map();
+function notice(message,error=false){$('notice').textContent=message;$('notice').className='text-sm '+(error?'text-red-700':'muted');}
+async function authorize(session){
+ if(!session?.user){$('loginScreen').classList.remove('hidden');$('adminApp').classList.add('hidden');return;}
+ const {data:role,error}=await supabase.from('user_roles').select('role').eq('user_id',session.user.id).eq('role','admin').maybeSingle();
+ if(error)throw error;if(!role){await supabase.auth.signOut();throw new Error('Administrator role required.');}
+ $('loginScreen').classList.add('hidden');$('adminApp').classList.remove('hidden');$('adminEmail').textContent=session.user.email||'Administrator';await loadAll();
+}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();try{const {data,error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await authorize(data.session);}catch(err){$('loginNotice').textContent=err.message||'Unable to sign in.';}});
+$('logout').addEventListener('click',async()=>{await supabase.auth.signOut();location.reload();});
+$('refresh').addEventListener('click',()=>loadAll().catch(e=>notice(e.message,true)));
+$('departureGroup').addEventListener('change',()=>$('groupSettings').classList.toggle('hidden',!$('departureGroup').checked));
+async function loadAll(){
+ const results=await Promise.all([
+  supabase.from('guide_profiles').select('*').order('display_name'),
+  supabase.from('tour_guide_applications').select('id,user_id,credentials,certifications,experience_years,status,created_at').order('created_at',{ascending:false}),
+  supabase.from('destinations').select('id,name,province').order('name'),
+  supabase.from('tour_packages').select('id,title,destination_id,is_published').order('title'),
+  supabase.from('tour_departures').select('id,starts_at,status').gte('starts_at',new Date().toISOString()),
+  supabase.from('guide_financial_settings').select('guide_user_id,platform_commission_rate,partner_payout_rate')
+ ]);
+ for(const r of results)if(r.error)throw r.error;
+ guides=results[0].data||[];const apps=results[1].data||[];destinations=results[2].data||[];packages=results[3].data||[];financialByGuide=new Map((results[5].data||[]).map(row=>[row.guide_user_id,row]));
+ $('guideCount').textContent=guides.length;$('applicationCount').textContent=apps.filter(a=>a.status==='pending').length;$('packageCount').textContent=packages.filter(p=>p.is_published).length;$('departureCount').textContent=(results[4].data||[]).length;
+ renderApplications(apps);renderGuides();fillSelects();notice('Tour operations data loaded from Supabase.');
+}
+async function renderApplications(apps){
+ const pending=apps.filter(a=>a.status==='pending');
+ if(!pending.length){$('applications').innerHTML='<p class="muted text-sm">No pending independent guide applications.</p>';return;}
+ const docsResult=await supabase.from('guide_verification_documents').select('id,guide_user_id,document_type,storage_path,review_status').in('guide_user_id',pending.map(a=>a.user_id));
+ if(docsResult.error)throw docsResult.error;
+ const docsByUser=new Map();for(const d of docsResult.data||[]){if(!docsByUser.has(d.guide_user_id))docsByUser.set(d.guide_user_id,[]);docsByUser.get(d.guide_user_id).push(d);}
+ $('applications').innerHTML=pending.map(a=>{
+  const c=a.credentials||{};const docs=docsByUser.get(a.user_id)||[];
+  return '<article class="rounded-xl border p-4"><div class="flex flex-wrap justify-between gap-3"><div><strong>'+esc(c.display_name||'Applicant')+'</strong><p class="text-xs muted mt-1">'+esc(a.user_id)+' · '+esc(a.experience_years||0)+' years experience</p></div><span class="tag">PENDING REVIEW</span></div><p class="text-sm mt-3">'+esc(c.summary||'')+'</p><p class="text-xs muted mt-2">Specialties: '+esc((c.specialties||[]).join(', '))+' · Languages: '+esc((c.languages||[]).join(', '))+'</p><div class="mt-3 flex flex-wrap gap-2">'+docs.map(d=>'<button class="btn border" data-doc="'+esc(d.id)+'" data-path="'+esc(d.storage_path)+'">'+esc(d.document_type)+' · open document</button>').join('')+'</div><div class="flex gap-2 mt-4"><button class="btn primary" data-approve="'+esc(a.id)+'">Approve as independent guide</button><button class="btn border text-red-700" data-reject="'+esc(a.id)+'">Reject application</button></div></article>';
+ }).join('');
+ $('applications').querySelectorAll('[data-doc]').forEach(b=>b.addEventListener('click',async()=>{const {data,error}=await supabase.storage.from('guide-verification-docs').createSignedUrl(b.dataset.path,120);if(error){notice(error.message,true);return;}window.open(data.signedUrl,'_blank','noopener');}));
+ $('applications').querySelectorAll('[data-approve]').forEach(b=>b.addEventListener('click',()=>approveApplication(apps.find(a=>a.id===b.dataset.approve),b)));
+ $('applications').querySelectorAll('[data-reject]').forEach(b=>b.addEventListener('click',()=>rejectApplication(apps.find(a=>a.id===b.dataset.reject),b)));
+}
+async function approveApplication(app,button){
+ if(!app)return;button.disabled=true;
+ try{
+  const c=app.credentials||{};
+  const {error:profileError}=await supabase.from('guide_profiles').upsert({user_id:app.user_id,guide_type:'independent',display_name:c.display_name||'Independent guide',biography:c.summary||'',specialties:c.specialties||[],languages:c.languages||[],profile_image_url:c.avatar_url||null,verification_status:'pending',operational_status:'inactive'},{onConflict:'user_id'});
+  if(profileError)throw profileError;
+  const {error:financialError}=await supabase.from('guide_financial_settings').upsert({guide_user_id:app.user_id,platform_commission_rate:15,partner_payout_rate:0},{onConflict:'guide_user_id'});
+  if(financialError)throw financialError;
+  const {data:{user}}=await supabase.auth.getUser();
+  const {error:updateError}=await supabase.from('tour_guide_applications').update({status:'approved',reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq('id',app.id);
+  if(updateError)throw updateError;
+  notice('Application approved. The guide profile remains inactive until verification is completed and an administrator activates it.');await loadAll();
+ }catch(e){notice(e.message||'Unable to approve application.',true);button.disabled=false;}
+}
+async function rejectApplication(app,button){
+ if(!app)return;button.disabled=true;
+ try{const {data:{user}}=await supabase.auth.getUser();const {error}=await supabase.from('tour_guide_applications').update({status:'rejected',reviewed_by:user.id,reviewed_at:new Date().toISOString(),rejection_reason:'Application did not meet current verification requirements.'}).eq('id',app.id);if(error)throw error;await loadAll();notice('Application rejected.');}
+ catch(e){notice(e.message,true);button.disabled=false;}
+}
+function renderGuides(){
+ $('guides').innerHTML=guides.length?guides.map(g=>{const fin=financialByGuide.get(g.user_id)||{};return '<tr class="border-b"><td class="p-3"><strong>'+esc(g.display_name)+'</strong><p class="text-[10px] muted">'+esc(g.user_id)+'</p></td><td class="p-3"><select class="field" data-field="guide_type" data-id="'+g.user_id+'"><option value="partner" '+(g.guide_type==='partner'?'selected':'')+'>Partner</option><option value="independent" '+(g.guide_type==='independent'?'selected':'')+'>Independent</option></select></td><td class="p-3"><select class="field" data-field="verification_status" data-id="'+g.user_id+'">'+['pending','verified','rejected','suspended'].map(v=>'<option '+(g.verification_status===v?'selected':'')+'>'+v+'</option>').join('')+'</select></td><td class="p-3"><select class="field" data-field="operational_status" data-id="'+g.user_id+'">'+['active','inactive','suspended'].map(v=>'<option '+(g.operational_status===v?'selected':'')+'>'+v+'</option>').join('')+'</select></td><td class="p-3"><input class="field w-24" type="number" min="0" max="100" step=".01" data-financial="platform_commission_rate" data-id="'+g.user_id+'" value="'+Number(fin.platform_commission_rate||0)+'"></td><td class="p-3"><input class="field w-24" type="number" min="0" max="100" step=".01" data-financial="partner_payout_rate" data-id="'+g.user_id+'" value="'+Number(fin.partner_payout_rate||0)+'"></td><td class="p-3"><button class="btn primary" data-save="'+g.user_id+'">Save</button></td></tr>';}).join(''):'<tr><td colspan="7" class="p-4 muted">No guide profiles yet.</td></tr>';
+ $('guides').querySelectorAll('[data-save]').forEach(button=>button.addEventListener('click',async()=>{
+  const id=button.dataset.save;const values={},financial={guide_user_id:id};$('guides').querySelectorAll('[data-id="'+id+'"]').forEach(input=>{if(input.dataset.field)values[input.dataset.field]=input.type==='number'?Number(input.value):input.value;if(input.dataset.financial)financial[input.dataset.financial]=Number(input.value);});
+  button.disabled=true;const {error}=await supabase.from('guide_profiles').update(values).eq('user_id',id);if(error){notice(error.message,true);button.disabled=false;return;}const {error:financialError}=await supabase.from('guide_financial_settings').upsert(financial,{onConflict:'guide_user_id'});if(financialError){notice(financialError.message,true);button.disabled=false;return;}notice('Guide profile and financial terms updated.');await loadAll();
+ }));
+}
+function fillSelects(){
+ const guideOptions=guides.map(g=>'<option value="'+g.user_id+'">'+esc(g.display_name)+' · '+esc(g.guide_type)+'</option>').join('');
+ $('assignmentGuide').innerHTML=guideOptions;$('departureGuide').innerHTML='<option value="">Auto-assign after payment</option>'+guideOptions;
+ const destOptions=destinations.map(d=>'<option value="'+d.id+'">'+esc(d.name)+' · '+esc(d.province)+'</option>').join('');
+ $('assignmentDestination').innerHTML=destOptions;$('packageDestination').innerHTML=destOptions;
+ $('departurePackage').innerHTML=packages.map(p=>'<option value="'+p.id+'">'+esc(p.title)+'</option>').join('');
+}
+$('partnerForm').addEventListener('submit',async e=>{
+ e.preventDefault();const userId=$('partnerUserId').value.trim();const file=$('partnerAvatar').files[0];let avatarUrl=null;
+ try{
+  if(file){const path=userId+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error}=await supabase.storage.from('guide-avatars').upload(path,file);if(error)throw error;avatarUrl=supabase.storage.from('guide-avatars').getPublicUrl(path).data.publicUrl;}
+  const {error}=await supabase.from('guide_profiles').insert({user_id:userId,guide_type:'partner',display_name:$('partnerName').value.trim(),profile_image_url:avatarUrl,specialties:$('partnerSpecialties').value.split(',').map(v=>v.trim()).filter(Boolean),languages:$('partnerLanguages').value.split(',').map(v=>v.trim()).filter(Boolean),partner_payout_rate:Number($('partnerPayout').value),verification_status:'pending',operational_status:'inactive'});
+  if(error)throw error;const {error:financialError}=await supabase.from('guide_financial_settings').insert({guide_user_id:userId,partner_payout_rate:Number($('partnerPayout').value),platform_commission_rate:0});if(financialError)throw financialError;e.target.reset();await loadAll();notice('Partner profile created. Complete verification before activating bookings.');
+ }catch(err){notice(err.message||'Unable to create partner profile.',true);}
+});
+$('assignmentForm').addEventListener('submit',async e=>{
+ e.preventDefault();try{const {error}=await supabase.from('guide_destinations').upsert({guide_user_id:$('assignmentGuide').value,destination_id:$('assignmentDestination').value,is_primary:$('assignmentPrimary').checked,approved:true},{onConflict:'guide_user_id,destination_id'});if(error)throw error;notice('Guide destination assignment saved.');}catch(err){notice(err.message,true);}
+});
+$('packageForm').addEventListener('submit',async e=>{
+ e.preventDefault();try{const payload={destination_id:$('packageDestination').value,title:$('packageTitle').value.trim(),description:$('packageDescription').value.trim(),pricing_model:$('packagePricing').value,duration_minutes:Number($('packageDuration').value),minimum_group_size:Number($('packageMin').value),maximum_group_size:Number($('packageMax').value),price_zmw:$('packageZmw').value?Number($('packageZmw').value):null,price_usd:$('packageUsd').value?Number($('packageUsd').value):null,is_published:$('packagePublished').checked};const {error}=await supabase.from('tour_packages').insert(payload);if(error)throw error;e.target.reset();await loadAll();notice('Tour package created. Add a departure to make it bookable.');}catch(err){notice(err.message,true);}
+});
+$('departureForm').addEventListener('submit',async e=>{
+ e.preventDefault();try{const guideId=$('departureGuide').value||null;const {data:departure,error}=await supabase.from('tour_departures').insert({package_id:$('departurePackage').value,guide_user_id:guideId,starts_at:new Date($('departureStart').value).toISOString(),ends_at:$('departureEnd').value?new Date($('departureEnd').value).toISOString():null,capacity:Number($('departureCapacity').value),status:'open'}).select('id').single();if(error)throw error;
+  if($('departureGroup').checked){
+   const minimum=Number($('groupMin').value),maximum=Number($('groupMax').value),capacity=Number($('departureCapacity').value);
+   if(minimum<1||maximum<minimum||maximum>capacity)throw new Error('Group limits must be valid and cannot exceed the departure capacity.');
+   const {error:groupError}=await supabase.from('group_tours').insert({departure_id:departure.id,minimum_participants:minimum,maximum_participants:maximum,status:'forming'});if(groupError)throw groupError;
+  }
+  e.target.reset();$('groupSettings').classList.add('hidden');await loadAll();notice('Departure created. The public marketplace will show it while it is open and in the future.');
+ }catch(err){notice(err.message,true);}
+});
+const {data:{session}}=await supabase.auth.getSession();if(session){try{await authorize(session);}catch(e){$('loginNotice').textContent=e.message;}}
+supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN')authorize(session).catch(e=>notice(e.message,true));if(event==='SIGNED_OUT')location.reload();});
+</script>
+</body></html>
