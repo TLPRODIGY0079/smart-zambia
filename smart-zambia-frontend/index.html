@@ -1144,7 +1144,7 @@
                 <label class="block text-sm font-semibold mb-2" style="color: var(--text-secondary)">
                   <i class="fas fa-lock mr-2 text-zambia-orange"></i>Password
                 </label>
-                <input type="password" id="registerPassword" required minlength="6" class="input-field" placeholder="••••••••">
+                <input type="password" id="registerPassword" required minlength="8" class="input-field" placeholder="••••••••">
               </div>
               <button type="submit" class="btn-primary" style="background: linear-gradient(135deg, #166534 0%, #15803D 100%);">
                 <i class="fas fa-user-plus mr-2"></i>Create Account
@@ -1245,7 +1245,7 @@
                   <span id="userInitial">D</span>
                 </div>
                 <span id="userWelcome" class="font-medium text-xs" style="color: var(--text-primary)">User</span>
-                <button onclick="logoutAPI()" class="text-red-500 hover:text-red-600 p-1" title="Logout">
+                <button onclick="logout()" class="text-red-500 hover:text-red-600 p-1" title="Logout">
                   <i class="fas fa-sign-out-alt text-xs"></i>
                 </button>
               </div>
@@ -1262,7 +1262,7 @@
           <button class="tab-btn" data-tab="planner"><i class="fas fa-route mr-1"></i>Plan</button>
           <button class="tab-btn" data-tab="adventures"><i class="fas fa-trophy mr-1"></i>Adventures</button>
           <button class="tab-btn" data-tab="profile"><i class="fas fa-user mr-1"></i>Profile</button>
-          <button class="tab-btn" onclick="logoutAPI()" style="color: #EF4444;"><i class="fas fa-sign-out-alt mr-1"></i>Logout</button>
+          <button class="tab-btn" onclick="logout()" style="color: #EF4444;"><i class="fas fa-sign-out-alt mr-1"></i>Logout</button>
         </div>
       </nav>
       
@@ -2461,119 +2461,88 @@
     // ============================================
     // AUTHENTICATION
     // ============================================
-    function handleLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value;
-      
-      // Load existing user data if available
-      if (loadUserData(email)) {
-        state.isLoggedIn = true;
-        
-        // Update login streak
-        const lastLogin = new Date(state.user.lastLogin || new Date());
-        const today = new Date();
-        const daysDiff = Math.floor((today - lastLogin) / (1000 * 60 * 60 * 24));
-        
-        if (daysDiff === 1) {
-          state.loginStreak = (state.loginStreak || 0) + 1;
-        } else if (daysDiff > 1) {
-          state.loginStreak = 1;
-        }
-        
-        // Award login streak bonus
-        if (state.loginStreak > 1) {
-          const streakBonus = state.loginStreak * 5;
-          addScore(streakBonus);
-          showAchievementToast('Login Streak!', `Day ${state.loginStreak} - +${streakBonus} XP bonus`);
-        }
-      } else {
-        // New user login (create basic profile)
-        const name = email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1);
-        state.isLoggedIn = true;
-        state.user = { email, name };
-        state.score = 0;
-        state.level = 1;
-        state.loginStreak = 1;
-        state.cashEarned = 0;
-        state.achievements = [];
-        state.visitedDestinations = [];
-        state.wishlist = [];
-      }
-      
-      document.getElementById('loginScreen').classList.add('hidden');
-      document.getElementById('mainApp').classList.remove('hidden');
-      document.getElementById('userWelcome').textContent = state.user.name;
-      document.getElementById('userInitial').textContent = state.user.name.charAt(0).toUpperCase();
-      
-      // Save session and user data
-      saveSession();
-      
-      initApp();
-      showAchievementToast('Welcome!', `Hello ${state.user.name}, start exploring Zambia!`);
-    }
+    async function activateSupabaseUser(user, profile = null) {
+      if (!user) return;
+      if (state.isLoggedIn && state.user?.id === user.id) return;
 
-    function handleRegister(e) {
-      e.preventDefault();
-      const name = document.getElementById('registerName').value;
-      const email = document.getElementById('registerEmail').value;
-      
-      // Check if user already exists
-      if (loadUserData(email)) {
-        showToast('User already exists! Please login instead.', 'warning');
-        showLogin();
-        return;
-      }
-      
-      // Create new user with comprehensive data structure
+      const email = user.email || '';
+      const hadLocalData = email ? loadUserData(email) : false;
+      const fallbackName = email.split('@')[0] || 'Explorer';
+      const name = profile?.full_name || user.user_metadata?.full_name || fallbackName;
+
       state.isLoggedIn = true;
-      state.user = { name, email };
-      state.score = 0;
-      state.level = 1;
-      state.loginStreak = 1;
-      state.cashEarned = 0;
-      state.achievements = [];
-      state.visitedDestinations = [];
-      state.wishlist = [];
-      state.userReviews = {};
-      state.treasureHuntProgress = {};
-      state.treasureHuntCompleted = [];
-      state.treasureHuntStats = {
-        totalHunts: 0,
-        completedHunts: 0,
-        treasuresFound: 0,
-        totalRewards: 0
+      state.user = {
+        ...(hadLocalData && state.user ? state.user : {}),
+        id: user.id,
+        email,
+        name
       };
-      state.civicReports = [];
-      state.civicPoints = 0;
-      state.bookings = [];
-      state.tripPlans = [];
-      state.preferences = {
-        theme: 'light',
-        notifications: true,
-        language: 'en'
-      };
-      state.totalSessions = 1;
-      state.timeSpent = 0;
-      state.profileBadges = [];
-      state.friends = [];
-      state.sharedTrips = [];
-      
+      state.score = Number(profile?.xp_points ?? (hadLocalData ? state.score : 0));
+      state.level = Number(profile?.level ?? (hadLocalData ? state.level : 1));
+      state.loginStreak = Number(profile?.login_streak ?? (hadLocalData ? state.loginStreak : 0));
+
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
       document.getElementById('userWelcome').textContent = name;
       document.getElementById('userInitial').textContent = name.charAt(0).toUpperCase();
-      
-      // Save session and user data
+
       saveSession();
-      
       initApp();
-      showAchievementToast('Account Created!', `Welcome ${name}! Your adventure begins.`);
-      
-      // Award welcome bonus
-      setTimeout(() => {
-        addScore(50);
-        showAchievementToast('Welcome Bonus!', '+50 XP for joining Smart Zambia!');
-      }, 2000);
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const submitButton = e.submitter || e.target.querySelector('button[type="submit"]');
+
+      if (!window.supabaseAuth) {
+        showToast('Authentication is still loading. Please try again.', 'warning');
+        return;
+      }
+
+      if (submitButton) submitButton.disabled = true;
+      try {
+        const data = await window.supabaseAuth.signIn(email, password);
+        await activateSupabaseUser(data.user, window.supabaseState.profile);
+        showAchievementToast('Welcome Back!', `Hello ${state.user.name}, start exploring Zambia!`);
+      } catch (error) {
+        console.error('Supabase sign-in failed:', error);
+        showToast(error.message || 'Unable to sign in. Please check your details.', 'error');
+      } finally {
+        if (submitButton) submitButton.disabled = false;
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('registerName').value.trim();
+      const email = document.getElementById('registerEmail').value.trim();
+      const password = document.getElementById('registerPassword').value;
+      const submitButton = e.submitter || e.target.querySelector('button[type="submit"]');
+
+      if (!window.supabaseAuth) {
+        showToast('Authentication is still loading. Please try again.', 'warning');
+        return;
+      }
+
+      if (submitButton) submitButton.disabled = true;
+      try {
+        const data = await window.supabaseAuth.signUp(email, password, { full_name: name });
+        if (data.session?.user) {
+          await activateSupabaseUser(data.session.user, window.supabaseState.profile);
+          showAchievementToast('Account Created!', `Welcome ${name}! Your adventure begins.`);
+        } else {
+          showToast('Account created. Check your email to confirm your address, then sign in.', 'success');
+          showLogin();
+          document.getElementById('loginEmail').value = email;
+        }
+      } catch (error) {
+        console.error('Supabase registration failed:', error);
+        showToast(error.message || 'Unable to create your account. Please try again.', 'error');
+      } finally {
+        if (submitButton) submitButton.disabled = false;
+      }
     }
 
     function showRegister() {
@@ -2586,13 +2555,18 @@
       document.getElementById('loginForm').classList.remove('hidden');
     }
 
-    function logout() {
+    async function logout() {
+      try {
+        await window.supabaseAuth.signOut();
+      } catch (error) {
+        console.error('Supabase sign-out failed:', error);
+        showToast(error.message || 'Unable to sign out. Please try again.', 'error');
+        return;
+      }
+
       state.isLoggedIn = false;
       state.user = null;
-      
-      // Clear session
       clearSession();
-      
       document.getElementById('mainApp').classList.add('hidden');
       document.getElementById('loginScreen').classList.remove('hidden');
     }
@@ -4537,8 +4511,23 @@
     // Initialize Easter eggs
     initEasterEggs();
     
-    // Check for existing session on page load
-    loadSession();
+    // Supabase Auth, not the legacy localStorage flag, restores signed-in sessions.
+    window.addEventListener('supabaseAuthChanged', (event) => {
+      const authState = event.detail || {};
+      if (authState.isAuthenticated && !authState.isLoading && authState.user) {
+        if (state.user?.id !== authState.user.id || !state.isLoggedIn) {
+          activateSupabaseUser(authState.user, authState.profile);
+        } else if (authState.profile) {
+          state.score = Number(authState.profile.xp_points || 0);
+          state.level = Number(authState.profile.level || 1);
+        }
+      } else if (!authState.isAuthenticated && !authState.isLoading) {
+        state.isLoggedIn = false;
+        state.user = null;
+        document.getElementById('mainApp').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
+      }
+    });
     
   </script>
 </body>
