@@ -158,7 +158,15 @@ $('departureForm').addEventListener('submit',async e=>{
   e.target.reset();$('groupSettings').classList.add('hidden');await loadAll();notice('Departure created. The public marketplace will show it while it is open and in the future.');
  }catch(err){notice(err.message,true);}
 });
-const {data:{session}}=await supabase.auth.getSession();if(session){try{await authorize(session);}catch(e){$('loginNotice').textContent=e.message;}}
 supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN')authorize(session).catch(e=>notice(e.message,true));if(event==='SIGNED_OUT')location.reload();});
+
+async function initializeTourOperations(){
+ const {data:{session}}=await supabase.auth.getSession();
+ if(session){
+  try{await authorize(session);}
+  catch(e){$('loginNotice').textContent=e.message;}
+ }
+}
+initializeTourOperations();
 </script>
 </body></html>
