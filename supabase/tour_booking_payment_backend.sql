@@ -389,9 +389,8 @@ begin
     update public.group_tours
     set participants_count = participants_count + v_booking.seats_booked,
         status = case
-          when participants_count + v_booking.seats_booked >= minimum_participants
-            and participants_count + v_booking.seats_booked < maximum_participants then 'confirmed'
-          when participants_count + v_booking.seats_booked >= maximum_participants then 'full'
+          when seats_reserved >= maximum_participants then 'full'
+          when participants_count + v_booking.seats_booked >= minimum_participants then 'confirmed'
           else status
         end
     where id = v_booking.group_tour_id;
