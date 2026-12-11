@@ -137,10 +137,10 @@ begin
   if v_user_id is null then
     raise exception 'Authentication required';
   end if;
-  if p_provider not in ('bila', 'instacom') then
+  if p_provider is null or p_provider not in ('bila', 'instacom') then
     raise exception 'Unsupported payment provider';
   end if;
-  if p_payment_channel not in (
+  if p_payment_channel is null or p_payment_channel not in (
     'mtn_mobile_money', 'airtel_money', 'zamtel_money',
     'visa', 'mastercard', 'zed_mobile'
   ) then
@@ -197,6 +197,9 @@ begin
   end if;
   if v_package.price_zmw is null then
     raise exception 'This tour needs a ZMW price before local online checkout can be enabled';
+  end if;
+  if p_seats > v_package.maximum_group_size then
+    raise exception 'Seat count exceeds this tour package maximum group size';
   end if;
 
   if v_departure.capacity - v_departure.seats_reserved < p_seats then
@@ -339,11 +342,6 @@ begin
   if not found or v_booking.payment_status <> 'pending'
      or v_booking.lifecycle_status <> 'pending_payment' then
     raise exception 'Booking is not awaiting payment';
-  end if;
-
-  if v_booking.reservation_expires_at is not null
-     and v_booking.reservation_expires_at < now() then
-    raise exception 'Reservation expired; reconcile the provider transaction before confirmation';
   end if;
 
   -- Partner guides are preferred over independent guides. Only verified,
