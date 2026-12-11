@@ -5,7 +5,7 @@
   command = "npm run build"
 
 [build.environment]
-  NODE_VERSION = "18"
+  NODE_VERSION = "20"
   NPM_FLAGS = "--legacy-peer-deps"
 
 [context.production]
@@ -13,7 +13,11 @@
   publish = "smart-zambia-frontend/dist"
 
 [[redirects]]
-  # Handle client-side routing (SPA)
+  # Required for both Deploy Previews and production builds:
+# VITE_SUPABASE_URL
+# VITE_SUPABASE_PUBLISHABLE_KEY (preferred; legacy VITE_SUPABASE_ANON_KEY also supported)
+
+# Handle client-side routing (SPA)
   from = "/*"
   to = "/index.html"
   status = 200

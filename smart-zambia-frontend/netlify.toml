@@ -4,12 +4,13 @@
   command = "npm run build"
 
 [build.environment]
-  NODE_VERSION = "18"
+  NODE_VERSION = "20"
   NPM_FLAGS = "--include=dev --legacy-peer-deps"
 
 # Environment variables (set in Netlify dashboard or via CLI)
 # VITE_SUPABASE_URL
-# VITE_SUPABASE_ANON_KEY
+# VITE_SUPABASE_PUBLISHABLE_KEY (preferred)
+# Legacy fallback: VITE_SUPABASE_ANON_KEY
 
 [[redirects]]
   from = "/*"
