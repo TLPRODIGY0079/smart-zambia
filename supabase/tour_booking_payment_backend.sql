@@ -504,7 +504,7 @@ begin
         status = case
           when status = 'full'
             and seats_reserved - v_booking.seats_booked < maximum_participants
-            then 'forming'
+            then case when participants_count >= minimum_participants then 'confirmed' else 'forming' end
           else status
         end
     where id = v_booking.group_tour_id;
