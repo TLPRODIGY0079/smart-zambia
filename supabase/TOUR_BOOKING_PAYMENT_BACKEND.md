@@ -19,11 +19,11 @@ This is the next backend foundation after the destination and guide marketplace.
 
 The SQL file defines these functions in the private schema:
 
-- private.reserve_tour_seats(...): authenticated tourist operation; locks capacity, creates a pending booking and creates an idempotent payment attempt.
-- private.confirm_tour_payment(...): service-role only; must be called only after the provider adapter has verified the provider signature/status, transaction reference, amount, currency and merchant reference.
-- private.release_tour_reservation(...): service-role only; release only after an authoritative failed/cancelled/expired result. A timeout or unknown provider result must be reconciled first.
+- public.reserve_tour_seats(...): authenticated tourist RPC wrapper; it calls the private implementation and locks capacity, creates a pending booking and creates an idempotent payment attempt.
+- public.confirm_tour_payment(...): service-role-only RPC wrapper; must be called only after the provider adapter has verified the provider signature/status, transaction reference, amount, currency and merchant reference.
+- public.release_tour_reservation(...): service-role-only RPC wrapper; release only after an authoritative failed/cancelled/expired result. A timeout or unknown provider result must be reconciled first.
 
-The private schema is not intended to be exposed through the Supabase Data API. Browser clients must not write payment attempts, webhook events, payment status, commissions, payouts or ticket references directly.
+The private schema is not intended to be exposed through the Supabase Data API. Only the three narrowly permissioned public RPC wrappers are exposed: tourists can reserve their own seats, while only the service role can confirm payments or release reservations. Browser clients must not write payment attempts, webhook events, payment status, commissions, payouts or ticket references directly.
 
 ## Provider onboarding is intentionally deferred
 
