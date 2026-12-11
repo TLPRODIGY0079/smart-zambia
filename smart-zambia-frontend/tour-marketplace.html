@@ -15,6 +15,12 @@
     .partner{background:#e9f6ed;color:#166534}.independent{background:#fff1df;color:#9a4b08}
     .muted{color:#777d76}
     button:disabled{opacity:.55;cursor:not-allowed}
+    .booking-overlay{position:fixed;inset:0;background:rgba(12,18,14,.72);z-index:60;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(5px)}
+    .booking-overlay.open{display:flex}.booking-dialog{width:min(760px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:24px;box-shadow:0 30px 100px #0005}
+    .booking-step{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8a8f88}.booking-step b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#f1eee7;color:#5a6259}.booking-step.active{color:#b45309}.booking-step.active b{background:#e85d04;color:#fff}
+    .booking-field{width:100%;border:1px solid #deded5;border-radius:12px;padding:12px 13px;background:#fff;color:#20251f;outline:none}.booking-field:focus{border-color:#e85d04;box-shadow:0 0 0 3px #e85d0418}
+    .provider-choice{display:flex;align-items:center;gap:10px;border:1px solid #e5e1d8;border-radius:14px;padding:13px;cursor:pointer}.provider-choice:has(input:checked){border-color:#e85d04;background:#fff8f1;box-shadow:0 0 0 2px #e85d0410}.provider-choice input{accent-color:#e85d04;width:17px;height:17px}
+    .booking-notice{border-radius:13px;padding:13px 15px;font-size:13px;line-height:1.6;background:#fff7e8;color:#8a4b08}.booking-notice.error{background:#fff0f0;color:#a32626}@media(max-width:560px){.booking-dialog{max-height:96vh;border-radius:19px}.booking-overlay{padding:8px}}
   </style>
 </head>
 <body>
@@ -79,6 +85,20 @@
       </div>
     </section>
   </main>
+
+  <div id="bookingModal" class="booking-overlay" role="dialog" aria-modal="true" aria-labelledby="bookingTitle">
+    <div class="booking-dialog">
+      <div class="p-5 md:p-7 border-b border-stone-100 flex items-start justify-between gap-4"><div><p class="text-xs uppercase tracking-[.2em] font-extrabold text-orange-700">Smart Zambia · Tour booking</p><h2 id="bookingTitle" class="display text-3xl font-bold mt-2">Plan your experience</h2><p class="text-sm muted mt-1">Review your tour and choose how you intend to pay.</p></div><button id="closeBooking" type="button" aria-label="Close booking" class="w-10 h-10 rounded-full bg-stone-100 text-xl">×</button></div>
+      <div class="px-5 md:px-7 pt-5 flex flex-wrap gap-6"><div class="booking-step active"><b>1</b> Booking details</div><div class="booking-step active"><b>2</b> Payment choice</div></div>
+      <form id="bookingForm" class="p-5 md:p-7"><div class="grid md:grid-cols-[1fr_240px] gap-6"><div class="space-y-5">
+        <div><p class="text-xs uppercase tracking-wider font-extrabold text-orange-700">Your selected experience</p><h3 id="bookingTourName" class="display text-2xl font-bold mt-1">Tour name</h3><p id="bookingDestination" class="text-sm muted mt-1"></p><p id="bookingDeparture" class="text-sm mt-3 font-semibold"></p></div>
+        <div class="grid sm:grid-cols-2 gap-4"><label class="block text-sm font-bold">Number of seats<select id="bookingSeats" class="booking-field mt-2"></select><small id="bookingSeatHint" class="block muted font-normal mt-1"></small></label><label class="block text-sm font-bold">Contact phone<input id="bookingPhone" class="booking-field mt-2" type="tel" inputmode="tel" autocomplete="tel" placeholder="+260 97 000 0000" required maxlength="24"><small class="block muted font-normal mt-1">For booking updates and payment instructions.</small></label></div>
+        <div><p class="text-sm font-extrabold mb-3">Choose your intended payment provider</p><div class="grid sm:grid-cols-2 gap-3"><label class="provider-choice"><input type="radio" name="bookingProvider" value="bila" checked><span><strong class="block text-sm">Bila</strong><small class="muted">Mobile money & cards</small></span></label><label class="provider-choice"><input type="radio" name="bookingProvider" value="instacom"><span><strong class="block text-sm">Instacom</strong><small class="muted">Mobile money & cards</small></span></label></div></div>
+        <label class="block text-sm font-bold">Payment method<select id="bookingChannel" class="booking-field mt-2"></select><small class="block muted font-normal mt-1">Final channel availability depends on merchant onboarding and provider approval.</small></label>
+      </div><aside class="rounded-2xl bg-stone-50 p-5 h-fit"><p class="text-xs uppercase tracking-wider font-extrabold text-stone-500">Booking summary</p><div class="flex justify-between gap-3 mt-5 text-sm"><span class="muted">Price</span><strong id="bookingUnitPrice">—</strong></div><div class="flex justify-between gap-3 mt-3 text-sm"><span class="muted">Seats</span><strong id="bookingSeatCount">1</strong></div><div class="border-t border-stone-200 my-4"></div><div class="flex justify-between gap-3 items-end"><span class="text-sm font-bold">Estimated total</span><strong id="bookingTotal" class="text-2xl tracking-tight">—</strong></div><p id="bookingPricingNote" class="text-xs muted mt-3">Any additional fees will be shown before live payment is enabled.</p></aside></div>
+      <div class="booking-notice mt-6">Preview only: Bila and Instacom merchant accounts and secure checkout are not connected yet. Submitting this form will not charge you, reserve seats, or confirm a booking.</div><div id="bookingNotice" class="hidden mt-4 text-sm" role="status" aria-live="polite"></div>
+      <div class="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3"><button id="cancelBooking" type="button" class="border border-stone-300 rounded-xl px-5 py-3 font-bold text-sm">Back to tours</button><button id="bookingContinue" type="submit" class="brand text-white rounded-xl px-6 py-3 font-extrabold">Review booking selection ↗</button></div></form>
+    </div></div>
 
   <div id="guideApplicationModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-40">
     <div class="panel w-full max-w-xl p-6 md:p-8 max-h-[92vh] overflow-y-auto">
@@ -209,19 +229,28 @@
         $('tours').innerHTML = cards.join('');
         if (!cards.length) showNotice(filter ? 'No scheduled tours currently match this destination. Try clearing the destination filter.' : 'Packages exist, but no future open departures are currently available.');
         else showNotice(cards.length + ' available departure option(s). Availability is refreshed from the database.');
-        $('tours').querySelectorAll('[data-booking-info]').forEach(button => button.addEventListener('click',()=>{
-          const pkg=packageRows.find(p=>p.id===button.dataset.bookingInfo);
-          const departure=(departures||[]).find(d=>d.id===button.dataset.departure);
-          if (!pkg || !departure) return;
-          const destination=destinationMap.get(pkg.destination_id);
-          alert(pkg.title+' at '+destination?.name+'\nDeparture: '+new Date(departure.starts_at).toLocaleString()+'\nPrice: '+(pkg.price_zmw!=null?money(pkg.price_zmw,'ZMW'):money(pkg.price_usd,'USD'))+'\n\nCheckout is not enabled yet. Smart Zambia must select and configure its payment provider before accepting payments or issuing confirmed tickets.');
-        }));
+        $('tours').querySelectorAll('[data-booking-info]').forEach(button => button.addEventListener('click',()=>openBookingSelection(button.dataset.bookingInfo,button.dataset.departure,departures||[],destinationMap,guideMap,groupMap)));
+
       } catch (error) {
         console.error('Tour marketplace could not load:',error);
         showNotice('The tour catalogue is not available yet. The database migration must be reviewed and applied before these listings can go live. Details: '+(error.message||'Unknown error'),true);
       }
     }
 
+    let selectedBooking = null;
+    function openBookingSelection(packageId,departureId,departures,destinationMap,guideMap,groupMap){
+      const pkg=packageRows.find(row=>row.id===packageId),departure=departures.find(row=>row.id===departureId);if(!pkg||!departure)return;
+      const destination=destinationMap.get(pkg.destination_id),guide=guideMap.get(departure.guide_user_id),group=groupMap.get(departure.id),seatsLeft=Math.max(0,Number(departure.capacity)-Number(departure.seats_reserved));
+      selectedBooking={pkg,departure,destination,guide,group,seatsLeft};$('bookingTourName').textContent=pkg.title;$('bookingDestination').textContent=(destination?.name||'Zambia')+(destination?.province?' · '+destination.province:'');$('bookingDeparture').textContent='Departure: '+new Date(departure.starts_at).toLocaleString();
+      $('bookingSeatHint').textContent=seatsLeft+' seat(s) currently available. Availability may change before checkout.';$('bookingSeats').innerHTML=Array.from({length:Math.min(seatsLeft,20)},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' '+(i===0?'seat':'seats')+'</option>').join('');if(!seatsLeft)$('bookingSeats').innerHTML='<option value="0">No seats available</option>';
+      $('bookingPhone').value=currentUser?.phone||currentUser?.user_metadata?.phone||'';$('bookingNotice').className='hidden mt-4 text-sm';$('bookingNotice').textContent='';$('bookingContinue').disabled=false;$('bookingContinue').textContent='Review booking selection ↗';updateBookingSummary();updatePaymentChannels();$('bookingModal').classList.add('open');document.body.style.overflow='hidden';
+    }
+    function closeBookingSelection(){ $('bookingModal').classList.remove('open');document.body.style.overflow=''; }
+    function updateBookingSummary(){if(!selectedBooking)return;const seats=Math.max(1,Number($('bookingSeats').value||1)),pkg=selectedBooking.pkg,unit=pkg.price_zmw!=null?Number(pkg.price_zmw):Number(pkg.price_usd||0),currency=pkg.price_zmw!=null?'ZMW':'USD',total=pkg.pricing_model==='per_booking'?unit:unit*seats;$('bookingUnitPrice').textContent=money(unit,currency)+(pkg.pricing_model==='per_person'?' / person':' / booking');$('bookingSeatCount').textContent=String(seats);$('bookingTotal').textContent=money(total,currency);$('bookingPricingNote').textContent=pkg.pricing_model==='per_booking'?'One package price applies to this booking.':'Total is calculated using the selected number of seats.';}
+    function updatePaymentChannels(){const provider=document.querySelector('input[name="bookingProvider"]:checked')?.value||'bila';const channels=provider==='bila'?[['mtn_mobile_money','MTN Mobile Money'],['airtel_money','Airtel Money'],['zamtel_money','Zamtel Kwacha'],['visa','Visa'],['mastercard','Mastercard']]:[['mtn_mobile_money','MTN Mobile Money'],['airtel_money','Airtel Money'],['zamtel_money','Zamtel Kwacha'],['zed_mobile','Zed Mobile'],['visa','Visa']];$('bookingChannel').innerHTML=channels.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');}
+    $('bookingSeats').addEventListener('change',updateBookingSummary);document.querySelectorAll('input[name="bookingProvider"]').forEach(input=>input.addEventListener('change',updatePaymentChannels));
+    $('closeBooking').addEventListener('click',closeBookingSelection);$('cancelBooking').addEventListener('click',closeBookingSelection);$('bookingModal').addEventListener('click',event=>{if(event.target===$('bookingModal'))closeBookingSelection();});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('bookingModal').classList.contains('open'))closeBookingSelection();});
+    $('bookingForm').addEventListener('submit',event=>{event.preventDefault();const notice=$('bookingNotice');if(!selectedBooking||!selectedBooking.seatsLeft){notice.className='booking-notice error mt-4';notice.textContent='This departure has no remaining seats. Please refresh the tour listings.';return;}if(!currentUser){notice.className='booking-notice error mt-4';notice.textContent='Please sign in before making a booking. Your selection has not been saved.';return;}if(!$('bookingPhone').value.trim()){notice.className='booking-notice error mt-4';notice.textContent='Enter a contact phone number so the team can send booking updates.';return;}const provider=document.querySelector('input[name="bookingProvider"]:checked')?.value||'bila',providerName=provider==='bila'?'Bila':'Instacom',channel=$('bookingChannel').selectedOptions[0]?.textContent||'selected method';notice.className='booking-notice mt-4';notice.textContent='Your selection is ready for the next integration stage: '+providerName+' · '+channel+'. No payment was initiated, no seats were reserved and no booking was created. Secure checkout will be enabled after merchant onboarding, database rollout and payment verification testing.';$('bookingContinue').textContent='Selection reviewed';$('bookingContinue').disabled=true;});
     $('guideApplicationForm').addEventListener('submit', async event=>{
       event.preventDefault();
       if (!currentUser) { $('applicationNotice').textContent='Please sign in first.'; return; }
