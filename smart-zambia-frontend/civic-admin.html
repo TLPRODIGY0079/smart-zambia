@@ -3,14 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' http://localhost:3001 https://api.smartzambia.com;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co;">
     <title>Smart Zambia - Civic Admin Dashboard</title>
     <link rel="stylesheet" href="css/output.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg==" crossorigin="anonymous">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js" integrity="sha256-Fgm10CEX/QnwKXdQNzNMuLuPNHo0t5dZSYjGNeedKME=" crossorigin="anonymous"></script>
-    <script src="js/api-config.js"></script>
 </head>
 <body class="bg-gray-100">
     <div class="min-h-screen">
@@ -99,7 +98,7 @@
                                 <i class="fas fa-users text-purple-600 text-xl"></i>
                             </div>
                             <div class="ml-4">
-                                <p class="text-sm font-medium text-gray-600">Active Users</p>
+                                <p class="text-sm font-medium text-gray-600">Reporting Citizens</p>
                                 <p id="activeUsers" class="text-2xl font-semibold text-gray-900">0</p>
                             </div>
                         </div>
@@ -178,285 +177,264 @@
         </div>
     </div>
 
-    <script>
-        let adminToken = localStorage.getItem('adminToken');
+    <script type="module">
+        import { supabase } from '../supabase/client.js';
+
+        let currentUser = null;
+        let reports = [];
+        let profilesById = new Map();
         let reportsMap = null;
+        let typeChart = null;
+        let statusChart = null;
+        const $ = (id) => document.getElementById(id);
 
-        // Check if already logged in
-        document.addEventListener('DOMContentLoaded', () => {
-            if (adminToken) {
-                showDashboard();
-                loadDashboardData();
+        function escapeHtml(value = '') {
+            return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+        function showMessage(message, isError = false) {
+            let el = $('civicNotice');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'civicNotice';
+                el.className = 'max-w-7xl mx-auto px-4 py-2 text-sm';
+                $('dashboardContent').prepend(el);
             }
-        });
-
+            el.textContent = message;
+            el.className = 'max-w-7xl mx-auto px-4 py-2 text-sm ' + (isError ? 'text-red-600' : 'text-gray-600');
+        }
+        function showLogin(message = '') {
+            $('loginForm').classList.remove('hidden');
+            $('dashboardContent').classList.add('hidden');
+            if (message) alert(message);
+        }
+        function showDashboard(user) {
+            currentUser = user;
+            $('loginForm').classList.add('hidden');
+            $('dashboardContent').classList.remove('hidden');
+            $('adminUser').textContent = user.user_metadata?.full_name || user.email || 'Administrator';
+            loadDashboardData();
+        }
+        async function authorizeSession(session) {
+            if (!session?.user) { showLogin(); return; }
+            const { data: role, error } = await supabase.from('user_roles')
+                .select('role').eq('user_id', session.user.id).eq('role', 'admin').maybeSingle();
+            if (error) throw error;
+            if (!role) {
+                await supabase.auth.signOut();
+                showLogin('This account does not have administrator access.');
+                return;
+            }
+            showDashboard(session.user);
+        }
         async function adminLogin(event) {
             event.preventDefault();
-            const email = document.getElementById('loginEmail').value;
-            const password = document.getElementById('loginPassword').value;
-
+            const button = event.submitter || event.target.querySelector('button[type="submit"]');
+            if (button) button.disabled = true;
             try {
-                const response = await fetch(`${window.API_BASE_URL}/auth/login`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password })
+                const { data, error } = await supabase.auth.signInWithPassword({
+                    email: $('loginEmail').value.trim(),
+                    password: $('loginPassword').value
                 });
-
-                const result = await response.json();
-                
-                if (result.token) {
-                    adminToken = result.token;
-                    localStorage.setItem('adminToken', adminToken);
-                    document.getElementById('adminUser').textContent = result.user.fullName;
-                    showDashboard();
-                    loadDashboardData();
-                } else {
-                    alert(result.error || 'Login failed');
-                }
+                if (error) throw error;
+                await authorizeSession(data.session);
             } catch (error) {
-                console.error('Login error:', error);
-                alert('Login failed. Please try again.');
+                console.error('Civic admin sign-in failed:', error);
+                alert(error.message || 'Unable to sign in.');
+            } finally {
+                if (button) button.disabled = false;
             }
         }
-
-        function showDashboard() {
-            document.getElementById('loginForm').classList.add('hidden');
-            document.getElementById('dashboardContent').classList.remove('hidden');
+        async function logout() {
+            const { error } = await supabase.auth.signOut();
+            if (error) alert(error.message);
+            else showLogin();
         }
-
-        function logout() {
-            adminToken = null;
-            localStorage.removeItem('adminToken');
-            document.getElementById('loginForm').classList.remove('hidden');
-            document.getElementById('dashboardContent').classList.add('hidden');
-        }
+        window.adminLogin = adminLogin;
+        window.logout = logout;
 
         async function loadDashboardData() {
+            showMessage('Loading civic reports and analytics from Supabase…');
             try {
-                await Promise.all([
-                    loadAnalytics(),
-                    loadReports(),
-                    initReportsMap()
+                const [reportResult, profileResult] = await Promise.all([
+                    supabase.from('civic_reports').select('*').order('created_at', { ascending: false }),
+                    supabase.from('profiles').select('id, full_name')
                 ]);
-            } catch (error) {
-                console.error('Failed to load dashboard data:', error);
-            }
-        }
-
-        async function loadAnalytics() {
-            try {
-                const response = await fetch(`${API_BASE}/admin/civic-analytics`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
-                const data = await response.json();
-
-                document.getElementById('totalReports').textContent = data.totalReports;
-                
-                const pending = data.reportsByStatus.find(s => s.status === 'pending')?.count || 0;
-                const resolved = data.reportsByStatus.find(s => s.status === 'resolved')?.count || 0;
-                
-                document.getElementById('pendingReports').textContent = pending;
-                document.getElementById('resolvedReports').textContent = resolved;
-                document.getElementById('activeUsers').textContent = data.topReporters.length;
-
-                // Create charts
-                createTypeChart(data.reportsByType);
-                createStatusChart(data.reportsByStatus);
-                loadTopContributors(data.topReporters);
-
-            } catch (error) {
-                console.error('Failed to load analytics:', error);
-            }
-        }
-
-        async function loadReports() {
-            try {
-                const status = document.getElementById('statusFilter').value;
-                const type = document.getElementById('typeFilter').value;
-                
-                const params = new URLSearchParams();
-                if (status) params.append('status', status);
-                if (type) params.append('type', type);
-                
-                const response = await fetch(`${API_BASE}/admin/civic-reports?${params}`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
-                const reports = await response.json();
-
-                const tbody = document.getElementById('reportsTableBody');
-                tbody.innerHTML = reports.map(report => `
-                    <tr>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div>
-                                <div class="text-sm font-medium text-gray-900">${report.title}</div>
-                                <div class="text-sm text-gray-500">${report.description.substring(0, 50)}...</div>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                ${report.type}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            ${report.full_name}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(report.status)}">
-                                ${report.status}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            ${new Date(report.created_at).toLocaleDateString()}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                            <select onchange="updateReportStatus(${report.id}, this.value)" class="text-sm border rounded px-2 py-1">
-                                <option value="pending" ${report.status === 'pending' ? 'selected' : ''}>Pending</option>
-                                <option value="in_progress" ${report.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
-                                <option value="resolved" ${report.status === 'resolved' ? 'selected' : ''}>Resolved</option>
-                            </select>
-                        </td>
-                    </tr>
-                `).join('');
-
-                // Update map markers
+                if (reportResult.error) throw reportResult.error;
+                if (profileResult.error) throw profileResult.error;
+                reports = reportResult.data || [];
+                profilesById = new Map((profileResult.data || []).map(profile => [profile.id, profile]));
+                renderAnalytics();
+                renderReports();
+                initReportsMap();
                 updateMapMarkers(reports);
-
+                renderTopContributors();
+                showMessage('Live data loaded successfully from Supabase.');
             } catch (error) {
-                console.error('Failed to load reports:', error);
+                console.error('Failed to load civic admin data:', error);
+                showMessage('Unable to load civic data: ' + error.message, true);
             }
         }
 
+        function renderAnalytics() {
+            const pending = reports.filter(r => r.status === 'pending').length;
+            const resolved = reports.filter(r => r.status === 'resolved').length;
+            const uniqueReporters = new Set(reports.map(r => r.user_id)).size;
+            $('totalReports').textContent = reports.length.toLocaleString();
+            $('pendingReports').textContent = pending.toLocaleString();
+            $('resolvedReports').textContent = resolved.toLocaleString();
+            $('activeUsers').textContent = uniqueReporters.toLocaleString();
+
+            const byType = [...reports.reduce((map, report) => {
+                const type = report.type || 'other';
+                map.set(type, (map.get(type) || 0) + 1);
+                return map;
+            }, new Map())].map(([type, count]) => ({ type, count }));
+            const statusOrder = ['pending', 'in_progress', 'resolved'];
+            const byStatus = statusOrder.map(status => ({
+                status, count: reports.filter(r => r.status === status).length
+            }));
+            renderTypeChart(byType);
+            renderStatusChart(byStatus);
+        }
+
+        function renderReports() {
+            const status = $('statusFilter').value;
+            const type = $('typeFilter').value;
+            const filtered = reports.filter(report =>
+                (!status || report.status === status) && (!type || report.type === type)
+            );
+            const tbody = $('reportsTableBody');
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">No reports match these filters.</td></tr>';
+                updateMapMarkers(filtered);
+                return;
+            }
+            tbody.innerHTML = filtered.map(report => {
+                const reporter = profilesById.get(report.user_id)?.full_name || 'Citizen';
+                const shortDescription = (report.description || '').slice(0, 70);
+                return `
+                    <tr>
+                        <td class="px-6 py-4">
+                            <div class="text-sm font-medium text-gray-900">${escapeHtml(report.title)}</div>
+                            <div class="text-sm text-gray-500">${escapeHtml(shortDescription)}${(report.description || '').length > 70 ? '…' : ''}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-700">${escapeHtml(report.type)}</td>
+                        <td class="px-6 py-4 text-sm text-gray-700">${escapeHtml(reporter)}</td>
+                        <td class="px-6 py-4"><span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(report.status)}">${escapeHtml(report.status)}</span></td>
+                        <td class="px-6 py-4 text-sm text-gray-500">${new Date(report.created_at).toLocaleDateString()}</td>
+                        <td class="px-6 py-4"><select data-report-id="${escapeHtml(report.id)}" class="report-status text-sm border rounded px-2 py-1">
+                            <option value="pending" ${report.status === 'pending' ? 'selected' : ''}>Pending</option>
+                            <option value="in_progress" ${report.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                            <option value="resolved" ${report.status === 'resolved' ? 'selected' : ''}>Resolved</option>
+                        </select></td>
+                    </tr>`;
+            }).join('');
+            tbody.querySelectorAll('.report-status').forEach(select => {
+                select.addEventListener('change', () => updateReportStatus(select.dataset.reportId, select.value));
+            });
+            updateMapMarkers(filtered);
+        }
         function getStatusColor(status) {
-            switch (status) {
-                case 'pending': return 'bg-yellow-100 text-yellow-800';
-                case 'in_progress': return 'bg-blue-100 text-blue-800';
-                case 'resolved': return 'bg-green-100 text-green-800';
-                default: return 'bg-gray-100 text-gray-800';
-            }
+            if (status === 'pending') return 'bg-yellow-100 text-yellow-800';
+            if (status === 'in_progress') return 'bg-blue-100 text-blue-800';
+            if (status === 'resolved') return 'bg-green-100 text-green-800';
+            return 'bg-gray-100 text-gray-800';
         }
-
         async function updateReportStatus(reportId, newStatus) {
-            try {
-                await fetch(`${API_BASE}/admin/civic-reports/${reportId}`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${adminToken}`
-                    },
-                    body: JSON.stringify({ status: newStatus, priority: 'medium' })
-                });
-                
-                // Reload data
-                loadDashboardData();
-            } catch (error) {
-                console.error('Failed to update report:', error);
-                alert('Failed to update report status');
+            const allowed = ['pending', 'in_progress', 'resolved'];
+            if (!allowed.includes(newStatus)) return;
+            const { data, error } = await supabase.from('civic_reports')
+                .update({ status: newStatus }).eq('id', reportId).select().single();
+            if (error) {
+                alert('Unable to update report: ' + error.message);
+                await loadDashboardData();
+                return;
             }
+            reports = reports.map(report => report.id === reportId ? data : report);
+            renderAnalytics();
+            renderReports();
+            renderTopContributors();
+            updateMapMarkers(reports);
+            showMessage('Report status updated successfully.');
         }
+        window.loadReports = renderReports;
 
         function initReportsMap() {
-            if (reportsMap) return;
-            
-            reportsMap = L.map('reportsMap').setView([-15.4167, 28.2833], 12);
+            if (reportsMap || !window.L) return;
+            reportsMap = L.map('reportsMap').setView([-15.4167, 28.2833], 6);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap contributors'
             }).addTo(reportsMap);
         }
-
-        function updateMapMarkers(reports) {
+        function updateMapMarkers(items) {
             if (!reportsMap) return;
-            
-            // Clear existing markers
             reportsMap.eachLayer(layer => {
-                if (layer instanceof L.Marker) {
-                    reportsMap.removeLayer(layer);
-                }
+                if (layer instanceof L.Marker) reportsMap.removeLayer(layer);
             });
-            
-            // Add new markers
-            reports.forEach(report => {
-                if (report.latitude && report.longitude) {
-                    const color = report.status === 'resolved' ? 'green' : 
-                                 report.status === 'in_progress' ? 'blue' : 'red';
-                    
-                    const marker = L.marker([report.latitude, report.longitude]).addTo(reportsMap);
-                    marker.bindPopup(`
-                        <div style="min-width: 200px;">
-                            <h4 style="font-weight: bold; margin-bottom: 4px;">${report.title}</h4>
-                            <p style="margin-bottom: 4px;"><strong>Type:</strong> ${report.type}</p>
-                            <p style="margin-bottom: 4px;"><strong>Status:</strong> ${report.status}</p>
-                            <p style="margin-bottom: 4px;"><strong>Reporter:</strong> ${report.full_name}</p>
-                            <p style="font-size: 12px; color: #666;">${report.description}</p>
-                        </div>
-                    `);
-                }
+            items.forEach(report => {
+                if (report.latitude == null || report.longitude == null) return;
+                const marker = L.marker([Number(report.latitude), Number(report.longitude)]).addTo(reportsMap);
+                const popup = document.createElement('div');
+                const title = document.createElement('strong');
+                title.textContent = report.title || 'Civic report';
+                const details = document.createElement('p');
+                details.textContent = (report.type || 'Other') + ' · ' + (report.status || 'pending');
+                const description = document.createElement('p');
+                description.textContent = report.description || '';
+                popup.append(title, details, description);
+                marker.bindPopup(popup);
             });
         }
-
-        function createTypeChart(data) {
-            const ctx = document.getElementById('reportsTypeChart').getContext('2d');
-            new Chart(ctx, {
+        function renderTypeChart(data) {
+            const ctx = $('reportsTypeChart').getContext('2d');
+            if (typeChart) typeChart.destroy();
+            typeChart = new Chart(ctx, {
                 type: 'doughnut',
-                data: {
-                    labels: data.map(d => d.type),
-                    datasets: [{
-                        data: data.map(d => d.count),
-                        backgroundColor: [
-                            '#EF4444', '#3B82F6', '#EAB308', '#10B981', '#8B5CF6'
-                        ]
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false
-                }
+                data: { labels: data.map(d => d.type), datasets: [{ data: data.map(d => d.count) }] },
+                options: { responsive: true, maintainAspectRatio: false }
             });
         }
-
-        function createStatusChart(data) {
-            const ctx = document.getElementById('reportsStatusChart').getContext('2d');
-            new Chart(ctx, {
+        function renderStatusChart(data) {
+            const ctx = $('reportsStatusChart').getContext('2d');
+            if (statusChart) statusChart.destroy();
+            statusChart = new Chart(ctx, {
                 type: 'bar',
-                data: {
-                    labels: data.map(d => d.status),
-                    datasets: [{
-                        label: 'Reports',
-                        data: data.map(d => d.count),
-                        backgroundColor: ['#EAB308', '#3B82F6', '#10B981']
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: {
-                            beginAtZero: true
-                        }
-                    }
-                }
+                data: { labels: data.map(d => d.status), datasets: [{ label: 'Reports', data: data.map(d => d.count) }] },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
             });
         }
-
-        function loadTopContributors(contributors) {
-            const container = document.getElementById('topContributors');
-            container.innerHTML = contributors.slice(0, 10).map((contributor, index) => `
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <div class="flex items-center gap-3">
-                        <span class="w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center text-sm font-bold">
-                            ${index + 1}
-                        </span>
-                        <div>
-                            <p class="font-medium">${contributor.full_name}</p>
-                            <p class="text-sm text-gray-500">${contributor.email}</p>
-                        </div>
-                    </div>
-                    <div class="text-right">
-                        <p class="font-bold text-blue-600">${contributor.report_count} reports</p>
-                        <p class="text-sm text-gray-500">K${contributor.cash_earned} earned</p>
-                    </div>
-                </div>
-            `).join('');
+        function renderTopContributors() {
+            const counts = new Map();
+            reports.forEach(report => counts.set(report.user_id, (counts.get(report.user_id) || 0) + 1));
+            const contributors = [...counts.entries()].sort((a,b) => b[1] - a[1]).slice(0,10);
+            const container = $('topContributors');
+            if (!contributors.length) {
+                container.innerHTML = '<p class="text-sm text-gray-500">No contributors yet.</p>';
+                return;
+            }
+            container.innerHTML = contributors.map(([userId, count], index) => {
+                const name = profilesById.get(userId)?.full_name || 'Citizen';
+                return `<div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div class="flex items-center gap-3"><span class="w-8 h-8 bg-gray-800 text-white rounded-full flex items-center justify-center text-sm font-bold">${index + 1}</span>
+                    <p class="font-medium text-sm">${escapeHtml(name)}</p></div>
+                    <p class="font-bold text-sm text-gray-700">${count} reports</p>
+                </div>`;
+            }).join('');
         }
-    </script>
+
+        $('statusFilter').addEventListener('change', renderReports);
+        $('typeFilter').addEventListener('change', renderReports);
+        supabase.auth.onAuthStateChange(event => {
+            if (event === 'SIGNED_OUT') {
+                currentUser = null;
+                $('loginForm').classList.remove('hidden');
+                $('dashboardContent').classList.add('hidden');
+            }
+        });
+        supabase.auth.getSession().then(({ data, error }) => {
+            if (error) { showLogin(error.message); return; }
+            if (data.session) authorizeSession(data.session).catch(error => showLogin(error.message));
+        });
+    </script>ipt>
 </body>
 </html>
