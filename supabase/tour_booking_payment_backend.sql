@@ -243,7 +243,7 @@ begin
   from public.guide_profiles gp
   where gp.user_id = v_departure.guide_user_id;
 
-  v_booking_reference := 'SZ-' || upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 12));
+  v_booking_reference := 'SZ-' || upper(substr(encode(extensions.gen_random_bytes(6), 'hex'), 1, 12));
 
   insert into public.bookings (
     user_id, destination_id, tour_guide_id, booking_date, start_date, end_date,
@@ -365,7 +365,7 @@ begin
     gp.created_at asc
   limit 1;
 
-  v_ticket_reference := 'SZT-' || upper(substr(encode(gen_random_bytes(10), 'hex'), 1, 16));
+  v_ticket_reference := 'SZT-' || upper(substr(encode(extensions.gen_random_bytes(10), 'hex'), 1, 16));
 
   update public.tour_payment_attempts
   set status = 'succeeded',
