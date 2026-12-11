@@ -409,6 +409,9 @@ begin
 
     if v_guide.guide_type = 'partner' then
       v_payout := round(v_booking.total_price * v_partner_payout_rate / 100, 2);
+      update public.bookings
+      set guide_payout_amount = v_payout, platform_commission_amount = 0
+      where id = v_booking.id;
       insert into public.guide_payouts (
         guide_user_id, booking_id, amount, currency, status
       ) values (
@@ -417,11 +420,15 @@ begin
     else
       v_commission := round(v_booking.total_price * v_commission_rate / 100, 2);
       v_payout := v_booking.total_price - v_commission;
+      update public.bookings
+      set guide_payout_amount = v_payout,
+          platform_commission_amount = v_commission
+      where id = v_booking.id;
       insert into public.platform_commissions (
         guide_user_id, booking_id, amount, currency, commission_rate, status
       ) values (
         v_guide.user_id, v_booking.id, v_commission, v_booking.currency,
-        v_commission_rate, 'earned'
+        v_commission_rate, 'pending'
       ) on conflict (booking_id) do nothing;
       insert into public.guide_payouts (
         guide_user_id, booking_id, amount, currency, status
