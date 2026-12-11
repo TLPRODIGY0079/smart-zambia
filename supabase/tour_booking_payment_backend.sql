@@ -312,7 +312,7 @@ declare
   v_payout numeric(12,2);
   v_ticket_reference text;
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Server-side payment verification is required';
   end if;
   if p_provider_transaction_id is null or length(trim(p_provider_transaction_id)) = 0 then
@@ -458,7 +458,7 @@ declare
   v_attempt public.tour_payment_attempts%rowtype;
   v_booking public.bookings%rowtype;
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Server-side payment reconciliation is required';
   end if;
   if p_final_status not in ('failed', 'cancelled', 'expired') then
