@@ -61,6 +61,10 @@ create unique index if not exists tour_payment_provider_transaction_uidx
   on public.tour_payment_attempts(provider, provider_transaction_id)
   where provider_transaction_id is not null;
 
+create unique index if not exists tour_payment_provider_checkout_reference_uidx
+  on public.tour_payment_attempts(provider, provider_checkout_reference)
+  where provider_checkout_reference is not null;
+
 create index if not exists tour_payment_attempts_booking_idx
   on public.tour_payment_attempts(booking_id, created_at desc);
 
@@ -382,6 +386,18 @@ begin
       reservation_expires_at = null,
       updated_at = now()
   where id = v_booking.id;
+
+  if v_booking.group_tour_id is not null then
+    update public.group_tours
+    set participants_count = participants_count + v_booking.seats_booked,
+        status = case
+          when participants_count + v_booking.seats_booked >= minimum_participants
+            and participants_count + v_booking.seats_booked < maximum_participants then 'confirmed'
+          when participants_count + v_booking.seats_booked >= maximum_participants then 'full'
+          else status
+        end
+    where id = v_booking.group_tour_id;
+  end if;
 
   if v_guide.user_id is not null then
     select
