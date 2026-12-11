@@ -42,6 +42,7 @@ The supported provider identifiers are bila and instacom. The payment-channel va
 - Ticket reference is an opaque identifier; a signed/short-lived QR validation endpoint is still required before operational use.
 - Guide financial rates must be configured by an administrator before real payouts are enabled.
 - SQL execution, concurrency tests, RLS tests, provider sandbox tests and end-to-end browser tests remain required.
+- Supabase no longer automatically exposes newly created public tables through the Data API. Before any client reads are added, explicitly review Data API exposure settings and grants; keep RLS enabled and do not expose the webhook ledger to browser roles.
 
 ## Safe rollout sequence
 
