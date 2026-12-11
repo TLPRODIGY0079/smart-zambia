@@ -531,6 +531,58 @@ begin
 end;
 $$;
 
+-- Public RPC wrappers keep the private implementation schema unexposed.
+-- These wrappers are SECURITY INVOKER; the narrowly granted private routines
+-- perform the protected multi-table transaction.
+create or replace function public.reserve_tour_seats(
+  p_package_id uuid,
+  p_departure_id uuid,
+  p_seats integer,
+  p_provider text,
+  p_payment_channel text,
+  p_idempotency_key text
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.reserve_tour_seats(
+    p_package_id, p_departure_id, p_seats,
+    p_provider, p_payment_channel, p_idempotency_key
+  );
+$;
+
+create or replace function public.confirm_tour_payment(
+  p_payment_attempt_id uuid,
+  p_provider_transaction_id text
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.confirm_tour_payment(
+    p_payment_attempt_id, p_provider_transaction_id
+  );
+$;
+
+create or replace function public.release_tour_reservation(
+  p_payment_attempt_id uuid,
+  p_final_status text,
+  p_failure_code text default null,
+  p_failure_message text default null
+)
+returns void
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.release_tour_reservation(
+    p_payment_attempt_id, p_final_status, p_failure_code, p_failure_message
+  );
+$;
+
 -- Only authenticated tourists may reserve; payment confirmation/release is
 -- callable only by the trusted server role. Keep private schema out of the API.
 grant usage on schema private to authenticated, service_role;
@@ -542,3 +594,10 @@ revoke all on function private.release_tour_reservation(uuid, text, text, text) 
 grant execute on function private.release_tour_reservation(uuid, text, text, text) to service_role;
 
 commit;
+
+revoke all on function public.reserve_tour_seats(uuid, uuid, integer, text, text, text) from public, anon;
+grant execute on function public.reserve_tour_seats(uuid, uuid, integer, text, text, text) to authenticated;
+revoke all on function public.confirm_tour_payment(uuid, text) from public, anon, authenticated;
+grant execute on function public.confirm_tour_payment(uuid, text) to service_role;
+revoke all on function public.release_tour_reservation(uuid, text, text, text) from public, anon, authenticated;
+grant execute on function public.release_tour_reservation(uuid, text, text, text) to service_role;
