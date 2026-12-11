@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import legacy from '@vitejs/plugin-legacy';
+import { resolve } from 'node:path';
 
 export default defineConfig({
   plugins: [
@@ -7,18 +8,35 @@ export default defineConfig({
       targets: ['defaults', 'not IE 11']
     })
   ],
+  // The application is served from this directory while dependencies remain
+  // installed at the repository root for Netlify builds.
   root: 'smart-zambia-frontend',
-  publicDir: 'smart-zambia-frontend/public',
+  envDir: '..',
+  publicDir: 'public',
   build: {
-    outDir: 'smart-zambia-frontend/dist',
+    outDir: 'dist',
+    emptyOutDir: true,
     assetsDir: 'assets',
     sourcemap: true,
-    minify: 'terser',
+    minify: 'esbuild',
+    // Emit all public HTML pages. Vite otherwise builds only index.html,
+    // causing Netlify's SPA fallback to return index.html for /login.html
+    // and the admin routes instead of their intended pages.
     rollupOptions: {
+      input: {
+        main: resolve('smart-zambia-frontend/index.html'),
+        login: resolve('smart-zambia-frontend/login.html'),
+        auth: resolve('smart-zambia-frontend/auth.html'),
+        admin: resolve('smart-zambia-frontend/admin.html'),
+        civicAdmin: resolve('smart-zambia-frontend/civic-admin.html'),
+        superadmin: resolve('smart-zambia-frontend/superadmin.html'),
+        tourMarketplace: resolve('smart-zambia-frontend/tour-marketplace.html'),
+        guideDashboard: resolve('smart-zambia-frontend/guide-dashboard.html'),
+        tourOperations: resolve('smart-zambia-frontend/tour-operations.html')
+      },
       output: {
         manualChunks: {
-          'supabase': ['@supabase/supabase-js'],
-          'vendor': ['leaflet']
+          supabase: ['@supabase/supabase-js']
         }
       }
     }
@@ -27,9 +45,5 @@ export default defineConfig({
     port: 8000,
     host: true,
     open: true
-  },
-  define: {
-    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(process.env.VITE_SUPABASE_URL),
-    'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(process.env.VITE_SUPABASE_ANON_KEY)
   }
 });

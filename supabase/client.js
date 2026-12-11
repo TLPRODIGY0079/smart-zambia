@@ -4,8 +4,8 @@
 import { createClient } from '@supabase/supabase-js';
 
 // Environment variables (loaded from Vercel or .env.local)
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 // Validate required environment variables
 if (!supabaseUrl || !supabaseAnonKey) {
@@ -58,10 +58,10 @@ export const authService = {
       email,
       password,
       options: {
+        // Authorization roles are assigned by the database signup trigger.
+        // Never accept role values from user-editable signup metadata.
         data: {
-          full_name: metadata.full_name,
-          role: metadata.role || 'international_tourist',
-          ...metadata
+          full_name: metadata.full_name
         }
       }
     });
@@ -212,39 +212,8 @@ export const roleService = {
     return !!data;
   },
 
-  /**
-   * Assign role to user (admin only)
-   * @param {string} userId - User UUID
-   * @param {string} role - Role to assign
-   * @param {string} grantedBy - Admin user UUID
-   */
-  async assignRole(userId, role, grantedBy) {
-    const { data, error } = await supabase
-      .from('user_roles')
-      .insert({
-        user_id: userId,
-        role,
-        granted_by: grantedBy
-      });
-
-    if (error) throw error;
-    return data;
-  },
-
-  /**
-   * Remove role from user (admin only)
-   * @param {string} userId - User UUID
-   * @param {string} role - Role to remove
-   */
-  async removeRole(userId, role) {
-    const { error } = await supabase
-      .from('user_roles')
-      .delete()
-      .eq('user_id', userId)
-      .eq('role', role);
-
-    if (error) throw error;
-  }
+  // Role assignment and revocation are intentionally not exposed to the
+  // browser client. Use a trusted, server-side administrative workflow.
 };
 
 // ============================================
@@ -258,7 +227,7 @@ export const profileService = {
   async getProfile(userId) {
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, username, full_name, avatar_url, phone_number, preferred_language, xp_points, level, total_bookings, total_reviews, login_streak, last_login, created_at, updated_at')
       .eq('id', userId)
       .single();
 
@@ -272,14 +241,19 @@ export const profileService = {
    * @param {object} updates - Profile updates
    */
   async updateProfile(userId, updates) {
+    const allowedFields = ['username', 'full_name', 'avatar_url', 'phone_number', 'preferred_language'];
+    const safeUpdates = Object.fromEntries(
+      Object.entries(updates || {}).filter(([key]) => allowedFields.includes(key))
+    );
+    if (Object.keys(safeUpdates).length === 0) {
+      throw new Error('No permitted profile fields were supplied.');
+    }
+
     const { data, error } = await supabase
       .from('profiles')
-      .update({
-        ...updates,
-        updated_at: new Date().toISOString()
-      })
+      .update(safeUpdates)
       .eq('id', userId)
-      .select()
+      .select('id, username, full_name, avatar_url, phone_number, preferred_language, xp_points, level, total_bookings, total_reviews, login_streak, last_login, created_at, updated_at')
       .single();
 
     if (error) throw error;
@@ -298,7 +272,7 @@ export const profileService = {
         id: userId,
         ...profileData
       })
-      .select()
+      .select('id, username, full_name, avatar_url, phone_number, preferred_language, xp_points, level, total_bookings, total_reviews, login_streak, last_login, created_at, updated_at')
       .single();
 
     if (error) throw error;

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tour Marketplace | Smart Zambia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{font-family:'DM Sans',sans-serif;color:#20251f;background:#faf8f3}
+    .display{font-family:'Playfair Display',serif}
+    .brand{background:linear-gradient(120deg,#e85d04,#f59e0b)}
+    .panel{background:#fff;border:1px solid #e9e5dd;border-radius:22px;box-shadow:0 12px 35px #3024140a}
+    .pill{border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;letter-spacing:.03em}
+    .partner{background:#e9f6ed;color:#166534}.independent{background:#fff1df;color:#9a4b08}
+    .muted{color:#777d76}
+    button:disabled{opacity:.55;cursor:not-allowed}
+  </style>
+</head>
+<body>
+  <header class="bg-white/90 border-b border-stone-200 sticky top-0 z-20 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
+      <a href="index.html" class="flex items-center gap-3 no-underline text-inherit">
+        <span class="brand text-white w-10 h-10 rounded-xl grid place-items-center font-extrabold text-xl">Z</span>
+        <span><strong class="display text-xl">Smart Zambia</strong><small class="block text-xs muted">TOUR MARKETPLACE</small></span>
+      </a>
+      <div class="flex items-center gap-3">
+        <span id="sessionLabel" class="text-xs muted hidden sm:inline">Browsing as guest</span>
+        <a href="index.html" class="text-sm font-bold text-orange-700">Back to explore</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-5 py-10">
+    <section class="rounded-[28px] p-8 md:p-12 text-white overflow-hidden" style="background:linear-gradient(120deg,#1c392b,#23543b 55%,#a34b0a)">
+      <p class="text-xs uppercase tracking-[.22em] font-bold text-orange-200">Discover Zambia with local expertise</p>
+      <h1 class="display text-4xl md:text-6xl font-bold mt-3 max-w-3xl">Find your next <span class="text-amber-300">Zambian adventure.</span></h1>
+      <p class="mt-4 text-white/80 max-w-2xl">Browse verified guides, scheduled tours and shared group trips. Smart Zambia collects tourist payments and coordinates guide assignments and payouts.</p>
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a href="#tours" class="rounded-xl bg-white text-green-900 font-extrabold px-5 py-3">Explore tours</a>
+        <button id="applyGuideButton" class="rounded-xl border border-white/50 text-white font-bold px-5 py-3">Become an independent guide</button>
+      </div>
+    </section>
+
+    <section class="mt-10 flex flex-wrap items-end justify-between gap-4">
+      <div><p class="text-xs uppercase tracking-[.2em] font-bold text-orange-700">Curated experiences</p><h2 class="display text-3xl font-bold mt-1">Tours & departures</h2><p class="muted mt-2">Only published packages and open scheduled departures are shown.</p></div>
+      <button id="refreshTours" class="panel px-4 py-2 text-sm font-bold">↻ Refresh listings</button>
+    </section>
+    <div id="destinationFilterNotice" class="hidden mt-5 panel p-4 text-sm"></div>
+    <div id="tourNotice" class="mt-5 panel p-5 text-sm muted">Connecting to the Smart Zambia tour catalogue…</div>
+    <section id="tours" class="grid md:grid-cols-2 xl:grid-cols-3 gap-5 mt-5"></section>
+
+    <section class="mt-14 grid lg:grid-cols-[1.1fr_.9fr] gap-6">
+      <div class="panel p-7">
+        <p class="text-xs uppercase tracking-[.2em] font-bold text-orange-700">Our guide network</p>
+        <h2 class="display text-3xl font-bold mt-2">Two ways to guide with us</h2>
+        <div class="grid sm:grid-cols-2 gap-4 mt-6">
+          <div class="rounded-2xl bg-green-50 p-5">
+            <span class="pill partner">SMART ZAMBIA PARTNER</span>
+            <h3 class="font-extrabold text-lg mt-3">Company partner guides</h3>
+            <p class="text-sm muted mt-2">Priority in guide matching, featured placement, company training and access to company-organised tours. Payouts follow an agreed company rate.</p>
+          </div>
+          <div class="rounded-2xl bg-orange-50 p-5">
+            <span class="pill independent">INDEPENDENT GUIDE</span>
+            <h3 class="font-extrabold text-lg mt-3">Independent professionals</h3>
+            <p class="text-sm muted mt-2">Apply to list your own services, set availability and receive bookings. Smart Zambia deducts the agreed commission from completed bookings.</p>
+          </div>
+        </div>
+      </div>
+      <div class="panel p-7">
+        <p class="text-xs uppercase tracking-[.2em] font-bold text-orange-700">Trust & safety</p>
+        <h2 class="display text-3xl font-bold mt-2">Verified before visibility</h2>
+        <ul class="mt-5 space-y-3 text-sm muted list-disc pl-5">
+          <li>Guide identity and supporting documents are reviewed by Smart Zambia.</li>
+          <li>Only approved, active guides appear in public listings.</li>
+          <li>Partner status is assigned by Smart Zambia, not self-selected during registration.</li>
+          <li>Tourist payments and guide payouts are tracked separately.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="guideApplicationModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-40">
+    <div class="panel w-full max-w-xl p-6 md:p-8 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4"><div><p class="text-xs uppercase tracking-[.2em] font-bold text-orange-700">Independent guide onboarding</p><h2 class="display text-3xl font-bold mt-2">Apply to join</h2></div><button id="closeGuideApplication" class="text-2xl">×</button></div>
+      <p class="text-sm muted mt-3">Applications are reviewed by Smart Zambia. Approval is required before your profile or services become publicly bookable.</p>
+      <form id="guideApplicationForm" class="mt-5 space-y-4">
+        <label class="block text-sm font-bold">Your professional name<input id="guideName" required maxlength="120" class="mt-1 w-full border rounded-xl p-3 font-normal"></label>
+        <label class="block text-sm font-bold">Years of guiding experience<input id="guideExperience" type="number" min="0" max="60" required class="mt-1 w-full border rounded-xl p-3 font-normal"></label>
+        <label class="block text-sm font-bold">Specialties (comma separated)<input id="guideSpecialties" required placeholder="Wildlife, culture, hiking" class="mt-1 w-full border rounded-xl p-3 font-normal"></label>
+        <label class="block text-sm font-bold">Languages (comma separated)<input id="guideLanguages" required placeholder="English, Bemba" class="mt-1 w-full border rounded-xl p-3 font-normal"></label>
+        <label class="block text-sm font-bold">Qualifications and experience<textarea id="guideCredentials" required rows="4" class="mt-1 w-full border rounded-xl p-3 font-normal"></textarea></label>
+        <label class="block text-sm font-bold">Certifications (optional)<textarea id="guideCertifications" rows="2" class="mt-1 w-full border rounded-xl p-3 font-normal"></textarea></label>
+        <label class="block text-sm font-bold">Profile photo (JPG, PNG or WebP)<input id="guideAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 w-full border rounded-xl p-3 font-normal"></label>
+        <label class="block text-sm font-bold">Verification document (PDF, JPG or PNG)<input id="guideDocumentFile" type="file" accept="application/pdf,image/jpeg,image/png" required class="mt-1 w-full border rounded-xl p-3 font-normal"></label>
+        <label class="block text-sm font-bold">Document type<select id="guideDocumentType" required class="mt-1 w-full border rounded-xl p-3 font-normal"><option value="identity">Identity document</option><option value="guide_certificate">Tour guide certificate</option><option value="professional_reference">Professional reference</option><option value="other">Other supporting document</option></select></label>
+        <p id="applicationNotice" class="text-sm muted"></p>
+        <button id="submitGuideApplication" class="brand text-white rounded-xl px-5 py-3 font-extrabold w-full">Submit independent guide application</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase } from '../supabase/client.js';
+
+    const $ = (id) => document.getElementById(id);
+    let currentUser = null;
+    let packageRows = [];
+    let destinationFilter = new URLSearchParams(location.search).get('destination') || '';
+
+    function escapeHtml(value='') {
+      return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+    function money(amount, currency) {
+      if (amount == null) return 'Price on request';
+      return new Intl.NumberFormat('en-ZM',{style:'currency',currency}).format(Number(amount));
+    }
+    function showNotice(message, isError=false) {
+      $('tourNotice').textContent = message;
+      $('tourNotice').className = 'mt-5 panel p-5 text-sm ' + (isError ? 'text-red-700' : 'muted');
+    }
+    function openApplication() {
+      if (!currentUser) {
+        $('applicationNotice').textContent = 'Please sign in on the Smart Zambia home page before applying.';
+        $('guideApplicationModal').classList.remove('hidden');
+        $('guideApplicationModal').classList.add('flex');
+        return;
+      }
+      $('applicationNotice').textContent = '';
+      $('guideApplicationModal').classList.remove('hidden');
+      $('guideApplicationModal').classList.add('flex');
+    }
+    function closeApplication() {
+      $('guideApplicationModal').classList.add('hidden');
+      $('guideApplicationModal').classList.remove('flex');
+    }
+    $('applyGuideButton').addEventListener('click', openApplication);
+    $('closeGuideApplication').addEventListener('click', closeApplication);
+    $('guideApplicationModal').addEventListener('click', e => { if (e.target === $('guideApplicationModal')) closeApplication(); });
+
+    async function loadTours() {
+      showNotice('Loading published tours and available departures…');
+      $('tours').innerHTML = '';
+      try {
+        const {data: packages, error: packageError} = await supabase.from('tour_packages')
+          .select('id,destination_id,title,description,duration_minutes,pricing_model,price_zmw,price_usd,minimum_group_size,maximum_group_size,includes')
+          .eq('is_published', true).order('title');
+        if (packageError) throw packageError;
+        packageRows = packages || [];
+        if (!packageRows.length) {
+          showNotice('No tours have been published yet. Smart Zambia administrators can add packages and scheduled departures from the management workspace.');
+          return;
+        }
+        const destinationIds = [...new Set(packageRows.map(p => p.destination_id))];
+        const packageIds = packageRows.map(p => p.id);
+        const [{data: destinations, error: destinationError}, {data: departures, error: departureError}] = await Promise.all([
+          supabase.from('destinations').select('id,name,province,image_urls').in('id', destinationIds),
+          supabase.from('tour_departures').select('id,package_id,guide_user_id,starts_at,ends_at,capacity,seats_reserved,status').in('package_id', packageIds).eq('status','open').gte('starts_at', new Date().toISOString()).order('starts_at')
+        ]);
+        if (destinationError) throw destinationError;
+        if (departureError) throw departureError;
+        const destinationMap = new Map((destinations || []).map(d => [d.id,d]));
+        const guideIds = [...new Set((departures || []).map(d => d.guide_user_id).filter(Boolean))];
+        const {data: guides, error: guideError} = guideIds.length
+          ? await supabase.from('guide_profiles').select('user_id,display_name,guide_type,verification_status,operational_status').in('user_id',guideIds)
+          : {data:[],error:null};
+        if (guideError) throw guideError;
+        const guideMap = new Map((guides || []).map(g => [g.user_id,g]));
+        const {data: groups, error: groupError} = await supabase.from('group_tours').select('id,departure_id,minimum_participants,maximum_participants,participants_count,seats_reserved,status').in('departure_id',(departures || []).map(d=>d.id));
+        if (groupError) throw groupError;
+        const groupMap = new Map((groups || []).map(g=>[g.departure_id,g]));
+        const filter = destinationFilter.trim().toLowerCase();
+        const cards = [];
+        for (const pkg of packageRows) {
+          const destination = destinationMap.get(pkg.destination_id);
+          if (!destination) continue;
+          if (filter && !destination.name.toLowerCase().includes(filter) && !destination.id.toLowerCase().includes(filter)) continue;
+          const packageDepartures = (departures || []).filter(d=>d.package_id===pkg.id);
+          const guide = packageDepartures.map(d=>guideMap.get(d.guide_user_id)).find(Boolean);
+          for (const departure of packageDepartures) {
+            const remaining = Math.max(0, Number(departure.capacity)-Number(departure.seats_reserved));
+            const group = groupMap.get(departure.id);
+            const image = destination.image_urls?.[0] || '';
+            const price = pkg.price_zmw != null ? money(pkg.price_zmw,'ZMW') : money(pkg.price_usd,'USD');
+            const guideLabel = guide?.guide_type === 'partner' ? '<span class="pill partner">SMART ZAMBIA PARTNER</span>' : guide ? '<span class="pill independent">INDEPENDENT GUIDE</span>' : '<span class="pill bg-stone-100 text-stone-600">GUIDE TO BE ASSIGNED</span>';
+            cards.push(`
+              <article class="panel overflow-hidden flex flex-col">
+                <div class="h-44 bg-stone-100">${image ? `<img src="${escapeHtml(image)}" alt="" class="w-full h-full object-cover">` : '<div class="w-full h-full grid place-items-center text-4xl text-stone-300">✦</div>'}</div>
+                <div class="p-5 flex-1 flex flex-col">
+                  <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold uppercase tracking-wider text-orange-700">${escapeHtml(destination.province)}</span>${guideLabel}</div>
+                  <h3 class="display text-2xl font-bold mt-2">${escapeHtml(pkg.title)}</h3>
+                  <p class="text-sm muted mt-1">${escapeHtml(destination.name)}</p>
+                  <p class="text-sm muted mt-3 flex-1">${escapeHtml(pkg.description || 'A guided experience in Zambia.')}</p>
+                  <div class="grid grid-cols-2 gap-3 mt-5 text-sm">
+                    <div class="bg-stone-50 rounded-xl p-3"><small class="muted block">Starting price</small><strong>${price}</strong></div>
+                    <div class="bg-stone-50 rounded-xl p-3"><small class="muted block">Available seats</small><strong>${remaining} / ${departure.capacity}</strong></div>
+                    <div class="bg-stone-50 rounded-xl p-3"><small class="muted block">Departure</small><strong>${new Date(departure.starts_at).toLocaleString()}</strong></div>
+                    <div class="bg-stone-50 rounded-xl p-3"><small class="muted block">Group / max</small><strong>${pkg.minimum_group_size}–${pkg.maximum_group_size}</strong></div>
+                  </div>
+                  <div class="mt-4 text-sm muted">${guide ? 'Guide: '+escapeHtml(guide.display_name) : 'Smart Zambia will assign an eligible guide after confirmed payment.'}</div>
+                  <div class="mt-4 border-t pt-4 flex items-center justify-between gap-3">
+                    <span class="text-xs font-bold ${group ? 'text-green-700':'muted'}">${group ? 'Shared group · '+escapeHtml(group.participants_count)+' joined · '+Math.max(0,Number(group.maximum_participants)-Number(group.seats_reserved))+' seats left' : 'Private booking available'}</span>
+                    <button class="rounded-xl bg-stone-900 text-white px-4 py-2 text-xs font-bold" data-booking-info="${pkg.id}" data-departure="${departure.id}">Tour details</button>
+                  </div>
+                </div>
+              </article>`);
+          }
+        }
+        $('tours').innerHTML = cards.join('');
+        if (!cards.length) showNotice(filter ? 'No scheduled tours currently match this destination. Try clearing the destination filter.' : 'Packages exist, but no future open departures are currently available.');
+        else showNotice(cards.length + ' available departure option(s). Availability is refreshed from the database.');
+        $('tours').querySelectorAll('[data-booking-info]').forEach(button => button.addEventListener('click',()=>{
+          const pkg=packageRows.find(p=>p.id===button.dataset.bookingInfo);
+          const departure=(departures||[]).find(d=>d.id===button.dataset.departure);
+          if (!pkg || !departure) return;
+          const destination=destinationMap.get(pkg.destination_id);
+          alert(pkg.title+' at '+destination?.name+'\nDeparture: '+new Date(departure.starts_at).toLocaleString()+'\nPrice: '+(pkg.price_zmw!=null?money(pkg.price_zmw,'ZMW'):money(pkg.price_usd,'USD'))+'\n\nCheckout is not enabled yet. Smart Zambia must select and configure its payment provider before accepting payments or issuing confirmed tickets.');
+        }));
+      } catch (error) {
+        console.error('Tour marketplace could not load:',error);
+        showNotice('The tour catalogue is not available yet. The database migration must be reviewed and applied before these listings can go live. Details: '+(error.message||'Unknown error'),true);
+      }
+    }
+
+    $('guideApplicationForm').addEventListener('submit', async event=>{
+      event.preventDefault();
+      if (!currentUser) { $('applicationNotice').textContent='Please sign in first.'; return; }
+      const button=$('submitGuideApplication');
+      button.disabled=true; button.textContent='Submitting…';
+      try {
+        const documentFile=$('guideDocumentFile').files[0];
+        if(!documentFile) throw new Error('Please attach at least one verification document.');
+        const safeFileName=file=>file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+        const documentPath=currentUser.id+'/'+Date.now()+'-'+safeFileName(documentFile);
+        const {error:documentUploadError}=await supabase.storage.from('guide-verification-docs').upload(documentPath,documentFile,{upsert:false});
+        if(documentUploadError) throw documentUploadError;
+        let avatarUrl=null;
+        const avatarFile=$('guideAvatarFile').files[0];
+        if(avatarFile){
+          const avatarPath=currentUser.id+'/'+Date.now()+'-'+safeFileName(avatarFile);
+          const {error:avatarUploadError}=await supabase.storage.from('guide-avatars').upload(avatarPath,avatarFile,{upsert:false});
+          if(avatarUploadError) throw avatarUploadError;
+          avatarUrl=supabase.storage.from('guide-avatars').getPublicUrl(avatarPath).data.publicUrl;
+        }
+        const {error}=await supabase.from('tour_guide_applications').insert({
+          user_id:currentUser.id,
+          credentials:{display_name:$('guideName').value.trim(),summary:$('guideCredentials').value.trim(),specialties:$('guideSpecialties').value.split(',').map(v=>v.trim()).filter(Boolean),languages:$('guideLanguages').value.split(',').map(v=>v.trim()).filter(Boolean),avatar_url:avatarUrl},
+          certifications:$('guideCertifications').value.split('\n').map(v=>v.trim()).filter(Boolean),
+          experience_years:Number($('guideExperience').value)
+        });
+        if(error) throw error;
+        const {error:documentRecordError}=await supabase.from('guide_verification_documents').insert({
+          guide_user_id:currentUser.id,
+          document_type:$('guideDocumentType').value,
+          storage_path:documentPath
+        });
+        if(documentRecordError) throw documentRecordError;
+        $('applicationNotice').textContent='Application and verification document submitted. Smart Zambia must review your documents before activating your profile.';
+        $('guideApplicationForm').reset();
+      } catch(error) {
+        $('applicationNotice').textContent=error.message||'Unable to submit application.';
+      } finally { button.disabled=false; button.textContent='Submit independent guide application'; }
+    });
+
+    async function init() {
+      const {data:{session}}=await supabase.auth.getSession();
+      currentUser=session?.user||null;
+      $('sessionLabel').textContent=currentUser ? 'Signed in as '+(currentUser.email||'tourist') : 'Browsing as guest';
+      supabase.auth.onAuthStateChange((_event,session)=>{
+        currentUser=session?.user||null;
+        $('sessionLabel').textContent=currentUser ? 'Signed in as '+(currentUser.email||'tourist') : 'Browsing as guest';
+      });
+      if (destinationFilter) {
+        $('destinationFilterNotice').classList.remove('hidden');
+        $('destinationFilterNotice').textContent='Showing scheduled experiences for: '+destinationFilter;
+      }
+      await loadTours();
+    }
+    $('refreshTours').addEventListener('click',loadTours);
+    init();
+  </script>
+</body>
+</html>

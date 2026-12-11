@@ -11,9 +11,6 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   
   <!-- Supabase Client -->
-  <script type="module" src="/supabase/client.js"></script>
-  <script type="module" src="/supabase/services.js"></script>
-  <script type="module" src="/supabase/migration.js"></script>
   <script type="module" src="/js/supabase-integration.js"></script>
   
   <script>
@@ -41,10 +38,10 @@
     }
   </script>
   <script>
-  // Register Service Worker for offline support
+  // Register the published service worker and bypass intermediary script caches.
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js')
-      .then(reg => console.log('SW registered:', reg))
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then(reg => reg.update().then(() => console.log('SW registered and update checked:', reg)))
       .catch(err => console.log('SW failed:', err));
   }
 </script>
@@ -833,23 +830,258 @@
     #darkModeToggle:hover {
       transform: scale(1.1);
     }
+
+    
+    /* Smart Zambia · Apple-inspired responsive navigation and profile refresh */
+    :root {
+      --sz-ink: #101827;
+      --sz-panel: rgba(255,255,255,.82);
+      --sz-line: rgba(148,163,184,.18);
+      --sz-orange: #E85D04;
+    }
+    .dark {
+      --sz-panel: rgba(22,32,49,.88);
+      --sz-line: rgba(148,163,184,.14);
+    }
+
+    /* Calm, compact top navigation on desktop and tablet */
+    #mainApp > nav {
+      border-bottom: 1px solid var(--sz-line);
+      box-shadow: 0 8px 30px rgba(15,23,42,.07);
+      background: var(--glass-bg);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+    }
+    #mainApp > nav .tab-btn,
+    #mainApp > nav .tab-btn-icon {
+      border-radius: 14px;
+      transition: background .2s ease, color .2s ease, transform .2s ease;
+    }
+    #mainApp > nav .tab-btn:not(.active):hover,
+    #mainApp > nav .tab-btn-icon:not(.active):hover {
+      background: rgba(232,93,4,.09);
+      transform: translateY(-1px);
+    }
+    #mainApp > nav .tablet-nav {
+      gap: 4px;
+      padding: 0 8px;
+    }
+    #mainApp > nav .tablet-nav .tab-btn-icon {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+    }
+
+    /* Profile surface */
+    #profileTab { max-width: 1180px; margin-inline: auto; }
+    #profileTab .profile-hero {
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 30px;
+      background: linear-gradient(125deg,#101827 0%,#1d293d 56%,#8f3a13 145%);
+      box-shadow: 0 18px 55px rgba(15,23,42,.16);
+    }
+    #profileTab .profile-hero > .absolute:first-child {
+      background: linear-gradient(120deg,rgba(232,93,4,.42),rgba(15,23,42,.12) 55%,rgba(245,158,11,.18));
+    }
+    #profileTab .profile-hero .animate-blob { opacity: .32; }
+    #profileTab .profile-hero h1 {
+      letter-spacing: -.045em;
+      line-height: 1.05;
+    }
+    #profileTab .profile-hero .stat-pill {
+      min-width: 112px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.12);
+      border-color: rgba(255,255,255,.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    #profileTab .profile-hero .stat-pill .text-2xl { font-size: 20px; line-height: 1.15; }
+    #profileTab > .grid {
+      align-items: start;
+      gap: 22px;
+    }
+    #profileTab > .grid > div { min-width: 0; }
+    #profileTab > .grid > div > div {
+      border-radius: 22px !important;
+      box-shadow: 0 8px 28px rgba(15,23,42,.045);
+    }
+    #profileTab .stat-card {
+      min-height: 104px;
+      padding: 14px 10px !important;
+      border-width: 1px !important;
+      border-radius: 17px !important;
+      animation: none;
+      opacity: 1;
+    }
+    #profileTab .stat-card .text-4xl { font-size: 28px; line-height: 1.1; }
+    #profileTab h2 { letter-spacing: -.025em; }
+    #profileTab .profile-hero + .grid h2 { font-size: 19px; }
+    #profileTab #recentActivity,
+    #profileTab #profileBookings,
+    #profileTab #profileAchievements,
+    #profileTab #profileFavorites { min-width: 0; }
+    #profileTab .treasure-progress { border-radius: 999px; }
+
+    @media (min-width: 1024px) {
+      #profileTab > .grid { grid-template-columns: minmax(0,1.75fr) minmax(260px,.9fr); }
+      #profileTab > .grid > div:first-child { grid-column: 1; }
+      #profileTab > .grid > div:last-child { grid-column: 2; }
+    }
+
+    @media (max-width: 767px) {
+      body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+      #mainApp > nav {
+        position: sticky;
+        top: 0;
+        border-radius: 0 0 18px 18px;
+        /* A filtered ancestor becomes the containing block for fixed descendants.
+           Disable the nav's glass filter so the mobile bar is fixed to the viewport. */
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #mainApp > nav > div:first-child { min-height: 58px; }
+      #mainApp > nav .mobile-nav {
+        position: fixed;
+        z-index: 1000;
+        left: 50%;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        width: min(96vw, 560px);
+        min-height: 66px;
+        display: flex !important;
+        align-items: center;
+        justify-content: space-around;
+        gap: 2px;
+        padding: 7px 8px;
+        overflow: visible;
+        border: 1px solid rgba(255,255,255,.62);
+        border-radius: 22px;
+        background: rgba(250,250,252,.86);
+        box-shadow: 0 12px 42px rgba(15,23,42,.2);
+        backdrop-filter: saturate(180%) blur(24px);
+        -webkit-backdrop-filter: saturate(180%) blur(24px);
+      }
+      .dark #mainApp > nav .mobile-nav {
+        background: rgba(20,29,44,.88);
+        border-color: rgba(255,255,255,.1);
+      }
+      #mainApp > nav .mobile-nav .tab-btn {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 50px;
+        padding: 6px 2px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        border-radius: 14px;
+        background: transparent;
+        color: var(--text-secondary);
+        font-size: 9px;
+        line-height: 1;
+        white-space: nowrap;
+        box-shadow: none;
+      }
+      #mainApp > nav .mobile-nav .tab-btn i {
+        margin: 0 !important;
+        font-size: 17px;
+      }
+      #mainApp > nav .mobile-nav .tab-btn.active {
+        color: #fff;
+        background: linear-gradient(135deg,#E85D04,#C45508);
+        box-shadow: 0 5px 14px rgba(232,93,4,.24);
+        transform: none;
+      }
+      #mainApp > nav .mobile-nav .tab-btn[onclick] { display: none; }
+      #mainApp > nav .mobile-nav .tab-btn::before { display: none; }
+      #mainApp > nav .mobile-nav .tab-btn span { display: inline; font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn:not(:has(span)) { font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn:not(:has(span)) i { margin-bottom: 1px; }
+      #mainApp > nav .mobile-nav .tab-btn:not(:has(span)) { }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="adventures"] { font-size: 8px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="adventures"] i { font-size: 16px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="discover"] { font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="community"] { font-size: 8px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="bookings"] { font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="planner"] { font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="profile"] { font-size: 9px; }
+      #mainApp > nav .mobile-nav .tab-btn[data-tab="map"] { font-size: 9px; }
+      #mainApp main { padding-bottom: 28px; }
+      .adventure-badge {
+        z-index: 40;
+        left: auto;
+        right: 12px;
+        bottom: calc(86px + env(safe-area-inset-bottom));
+        width: auto;
+        padding: 8px 12px;
+        border-radius: 14px;
+        font-size: 11px;
+        box-shadow: 0 6px 20px rgba(232,93,4,.24);
+      }
+      #profileTab .profile-hero {
+        margin-bottom: 18px;
+        border-radius: 24px;
+      }
+      #profileTab .profile-hero .relative.p-8 {
+        padding: 22px 18px !important;
+      }
+      #profileTab .profile-hero .flex.flex-col.md\:flex-row {
+        gap: 14px;
+      }
+      #profileTab .profile-hero #profileImageContainer {
+        width: 92px;
+        height: 92px;
+        font-size: 34px;
+      }
+      #profileTab .profile-hero h1 {
+        font-size: 29px;
+        margin-bottom: 5px;
+      }
+      #profileTab .profile-hero #profileEmail { font-size: 13px; }
+      #profileTab .profile-hero .stat-pill {
+        min-width: 0;
+        flex: 1 1 28%;
+        padding: 9px 8px;
+      }
+      #profileTab .profile-hero .stat-pill .text-2xl { font-size: 17px; }
+      #profileTab .profile-hero .stat-pill i { font-size: 15px; }
+      #profileTab .profile-hero button[onclick="editProfile()"] {
+        width: 100%;
+        padding: 11px 14px;
+      }
+      #profileTab > .grid { gap: 14px; }
+      #profileTab > .grid > div { gap: 14px; }
+      #profileTab > .grid > div > div { padding: 17px !important; border-radius: 19px !important; }
+      #profileTab .stat-card { min-height: 82px; padding: 11px 7px !important; }
+      #profileTab .stat-card .text-4xl { font-size: 24px; }
+      #profileTab h2 { font-size: 17px !important; margin-bottom: 14px !important; }
+      #profileTab h2 > div { width: 32px !important; height: 32px !important; }
+      #profileTab .grid.grid-cols-2.md\:grid-cols-4 { gap: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #mainApp > nav *, #profileTab * { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+
+    /* Civic duties: compact responsive card layout */
+    .civic-challenge-track { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; align-items:stretch; }
+    .civic-challenge-card { min-width:0; min-height:154px; display:flex; flex-direction:column; justify-content:space-between; gap:14px; padding:18px !important; border:1px solid rgba(255,255,255,.18); box-shadow:0 8px 20px rgba(15,23,42,.08); scroll-snap-align:start; transition:transform .2s ease,box-shadow .2s ease,filter .2s ease; }
+    .civic-challenge-card > div:first-child { align-items:flex-start; gap:12px; margin-bottom:0 !important; }
+    .civic-challenge-card > div:first-child > div:first-child { width:40px; height:40px; flex:0 0 40px; }
+    .civic-challenge-card > div:first-child i { font-size:18px !important; }
+    .civic-challenge-card h3 { font-size:14px; line-height:1.35; margin-bottom:4px; }
+    .civic-challenge-card p { font-size:12px; line-height:1.45; }
+    .civic-challenge-card:focus-visible,.civic-challenge-track:focus-visible { outline:3px solid #F59E0B; outline-offset:3px; }
+    .civic-challenge-card:hover { transform:translateY(-3px); box-shadow:0 14px 28px rgba(15,23,42,.16); filter:saturate(1.04); }
+    @media (max-width:900px) { .civic-challenge-track { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:640px) { .civic-challenge-track { display:flex; gap:12px; overflow-x:auto; overflow-y:hidden; padding:2px 2px 12px; margin-right:-2px; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; scrollbar-width:thin; } .civic-challenge-card { flex:0 0 min(78vw,260px); min-height:148px; } }
+    @media (prefers-reduced-motion:reduce) { .civic-challenge-card { transition:none; } }
   </style>
 </head>
 <body>
-  <script>
-    // Dark mode detection
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.documentElement.classList.add('dark');
-    }
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
-      if (event.matches) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    });
-  </script>
-
   <!-- App Container -->
   <div id="app">
     <!-- Login Screen -->
@@ -912,7 +1144,7 @@
                 <label class="block text-sm font-semibold mb-2" style="color: var(--text-secondary)">
                   <i class="fas fa-lock mr-2 text-zambia-orange"></i>Password
                 </label>
-                <input type="password" id="registerPassword" required minlength="6" class="input-field" placeholder="••••••••">
+                <input type="password" id="registerPassword" required minlength="8" class="input-field" placeholder="••••••••">
               </div>
               <button type="submit" class="btn-primary" style="background: linear-gradient(135deg, #166534 0%, #15803D 100%);">
                 <i class="fas fa-user-plus mr-2"></i>Create Account
@@ -982,17 +1214,38 @@
             
             <div class="flex items-center gap-1">
               <!-- Dark Mode Toggle -->
-              <button id="darkModeToggle" onclick="toggleDarkMode()" class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:bg-gray-100 dark:hover:bg-gray-800" title="Toggle dark mode" style="color: var(--text-primary)">
-                <i class="fas fa-moon dark-mode-icon text-xs"></i>
-                <i class="fas fa-sun light-mode-icon hidden text-xs"></i>
+              <button id="darkModeToggle" type="button" aria-label="Switch colour theme" aria-pressed="false" class="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:bg-gray-100 dark:hover:bg-gray-800" title="Toggle dark mode" style="color: var(--text-primary)">
+                <i class="fas fa-moon dark-mode-icon text-xs" aria-hidden="true"></i>
+                <i class="fas fa-sun light-mode-icon hidden text-xs" aria-hidden="true"></i>
               </button>
+              <script>
+                // Bind the theme control directly to the button, independent of other script load order.
+                (() => {
+                  const themeButton = document.getElementById('darkModeToggle');
+                  if (!themeButton || themeButton.dataset.themeBound === 'true') return;
+                  themeButton.dataset.themeBound = 'true';
+                  themeButton.addEventListener('click', () => {
+                    const enableDark = !document.documentElement.classList.contains('dark');
+                    document.documentElement.classList.toggle('dark', enableDark);
+                    themeButton.setAttribute('aria-pressed', String(enableDark));
+                    themeButton.title = enableDark ? 'Switch to light mode' : 'Switch to dark mode';
+                    try {
+                      localStorage.setItem('darkMode', enableDark ? 'enabled' : 'disabled');
+                    } catch (error) {
+                      console.warn('Could not save theme preference:', error);
+                    }
+                    console.info('[Smart Zambia] Theme changed:', enableDark ? 'dark' : 'light');
+                  });
+                  themeButton.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
+                })();
+              </script>
               
               <div class="hidden lg:flex items-center gap-1 text-sm ml-1">
                 <div class="w-7 h-7 rounded-full bg-gradient-to-br from-zambia-orange to-zambia-copper flex items-center justify-center text-white font-bold text-xs">
                   <span id="userInitial">D</span>
                 </div>
                 <span id="userWelcome" class="font-medium text-xs" style="color: var(--text-primary)">User</span>
-                <button onclick="logoutAPI()" class="text-red-500 hover:text-red-600 p-1" title="Logout">
+                <button onclick="logout()" class="text-red-500 hover:text-red-600 p-1" title="Logout">
                   <i class="fas fa-sign-out-alt text-xs"></i>
                 </button>
               </div>
@@ -1009,7 +1262,7 @@
           <button class="tab-btn" data-tab="planner"><i class="fas fa-route mr-1"></i>Plan</button>
           <button class="tab-btn" data-tab="adventures"><i class="fas fa-trophy mr-1"></i>Adventures</button>
           <button class="tab-btn" data-tab="profile"><i class="fas fa-user mr-1"></i>Profile</button>
-          <button class="tab-btn" onclick="logoutAPI()" style="color: #EF4444;"><i class="fas fa-sign-out-alt mr-1"></i>Logout</button>
+          <button class="tab-btn" onclick="logout()" style="color: #EF4444;"><i class="fas fa-sign-out-alt mr-1"></i>Logout</button>
         </div>
       </nav>
       
@@ -1096,7 +1349,7 @@
                 <p class="text-sm mb-6" style="color: var(--text-secondary)">
                   Help keep Zambia's tourist destinations safe and accessible. Report issues to earn XP and cash rewards!
                 </p>
-                <div id="civicChallenges" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+                <div id="civicChallenges" class="civic-challenge-track mb-6" tabindex="0" aria-label="Civic duties and safety report categories"></div>
                 
                 <!-- Recent Reports -->
                 <div class="mt-8">
@@ -1660,7 +1913,7 @@
                     <div class="text-sm opacity-90">Explorer Level</div>
                   </div>
                   <div class="bg-white/20 rounded-full h-3 mb-2 overflow-hidden">
-                    <div id="profileLevelBar" class="bg-white rounded-full h-3 transition-all duration-1000" style="width: 0%; box-shadow: 0 0 10px rgba(255,255,255,0.5);"></div>
+                    <div id="profileLevelBarSecondary" class="bg-white rounded-full h-3 transition-all duration-1000" style="width: 0%; box-shadow: 0 0 10px rgba(255,255,255,0.5);"></div>
                   </div>
                   <div class="flex justify-between text-sm opacity-90">
                     <span id="profileCurrentXP">0 XP</span>
@@ -1754,14 +2007,18 @@
           
           <div id="destination-map" class="mb-8 h-48 rounded-2xl overflow-hidden"></div>
           
-          <div class="flex flex-col sm:flex-row gap-3">
-            <button onclick="addToWishlistAPI()" class="flex-1 font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #E85D04, #C45508); color: white;">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button onclick="bookDestinationTour()" class="font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #166534, #15803D); color: white;">
+              <i class="fas fa-ticket-alt"></i> Book a Tour
+            </button>
+            <button onclick="addToWishlistAPI()" class="font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #E85D04, #C45508); color: white;">
               <i class="fas fa-heart"></i> Add to Wishlist
             </button>
-            <button onclick="getDirections()" class="flex-1 font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #16A34A, #15803D); color: white;">
+            <button onclick="getDirections()" class="font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #2563EB, #1D4ED8); color: white;">
               <i class="fas fa-directions"></i> Get Directions
             </button>
           </div>
+          <p class="text-xs mt-4" style="color: var(--text-secondary)">Explore scheduled group experiences or arrange a private tour through Smart Zambia.</p>
         </div>
       </div>
     </div>
@@ -1895,7 +2152,7 @@
   <script src="js/profile.js?v=20241215001"></script>
   <script src="js/api-config.js"></script>
   <script src="js/api-integration.js"></script>
-  <script src="js/quick-wins.js"></script>
+  <script src="js/quick-wins.js?v=20261209-theme-handler"></script>
   <script src="js/enhanced-features.js"></script>
   <script>
     // ============================================
@@ -2208,119 +2465,139 @@
     // ============================================
     // AUTHENTICATION
     // ============================================
-    function handleLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value;
-      
-      // Load existing user data if available
-      if (loadUserData(email)) {
-        state.isLoggedIn = true;
-        
-        // Update login streak
-        const lastLogin = new Date(state.user.lastLogin || new Date());
-        const today = new Date();
-        const daysDiff = Math.floor((today - lastLogin) / (1000 * 60 * 60 * 24));
-        
-        if (daysDiff === 1) {
-          state.loginStreak = (state.loginStreak || 0) + 1;
-        } else if (daysDiff > 1) {
-          state.loginStreak = 1;
-        }
-        
-        // Award login streak bonus
-        if (state.loginStreak > 1) {
-          const streakBonus = state.loginStreak * 5;
-          addScore(streakBonus);
-          showAchievementToast('Login Streak!', `Day ${state.loginStreak} - +${streakBonus} XP bonus`);
-        }
-      } else {
-        // New user login (create basic profile)
-        const name = email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1);
-        state.isLoggedIn = true;
-        state.user = { email, name };
-        state.score = 0;
-        state.level = 1;
-        state.loginStreak = 1;
-        state.cashEarned = 0;
-        state.achievements = [];
-        state.visitedDestinations = [];
-        state.wishlist = [];
-      }
-      
-      document.getElementById('loginScreen').classList.add('hidden');
-      document.getElementById('mainApp').classList.remove('hidden');
-      document.getElementById('userWelcome').textContent = state.user.name;
-      document.getElementById('userInitial').textContent = state.user.name.charAt(0).toUpperCase();
-      
-      // Save session and user data
-      saveSession();
-      
-      initApp();
-      showAchievementToast('Welcome!', `Hello ${state.user.name}, start exploring Zambia!`);
-    }
+    async function activateSupabaseUser(user, profile = null) {
+      if (!user) return;
+      if (state.isLoggedIn && state.user?.id === user.id) return;
 
-    function handleRegister(e) {
-      e.preventDefault();
-      const name = document.getElementById('registerName').value;
-      const email = document.getElementById('registerEmail').value;
-      
-      // Check if user already exists
-      if (loadUserData(email)) {
-        showToast('User already exists! Please login instead.', 'warning');
-        showLogin();
-        return;
-      }
-      
-      // Create new user with comprehensive data structure
+      const email = user.email || '';
+      const hadLocalData = email ? loadUserData(email) : false;
+      const fallbackName = email.split('@')[0] || 'Explorer';
+      const name = profile?.full_name || user.user_metadata?.full_name || fallbackName;
+
       state.isLoggedIn = true;
-      state.user = { name, email };
-      state.score = 0;
-      state.level = 1;
-      state.loginStreak = 1;
-      state.cashEarned = 0;
-      state.achievements = [];
-      state.visitedDestinations = [];
-      state.wishlist = [];
-      state.userReviews = {};
-      state.treasureHuntProgress = {};
-      state.treasureHuntCompleted = [];
-      state.treasureHuntStats = {
-        totalHunts: 0,
-        completedHunts: 0,
-        treasuresFound: 0,
-        totalRewards: 0
+      state.user = {
+        ...(hadLocalData && state.user ? state.user : {}),
+        id: user.id,
+        email,
+        name
       };
-      state.civicReports = [];
-      state.civicPoints = 0;
-      state.bookings = [];
-      state.tripPlans = [];
-      state.preferences = {
-        theme: 'light',
-        notifications: true,
-        language: 'en'
-      };
-      state.totalSessions = 1;
-      state.timeSpent = 0;
-      state.profileBadges = [];
-      state.friends = [];
-      state.sharedTrips = [];
-      
+      state.score = Number(profile?.xp_points ?? (hadLocalData ? state.score : 0));
+      state.level = Number(profile?.level ?? (hadLocalData ? state.level : 1));
+      state.loginStreak = Number(profile?.login_streak ?? (hadLocalData ? state.loginStreak : 0));
+
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
       document.getElementById('userWelcome').textContent = name;
       document.getElementById('userInitial').textContent = name.charAt(0).toUpperCase();
-      
-      // Save session and user data
+
       saveSession();
-      
       initApp();
-      showAchievementToast('Account Created!', `Welcome ${name}! Your adventure begins.`);
-      
-      // Award welcome bonus
-      setTimeout(() => {
-        addScore(50);
-        showAchievementToast('Welcome Bonus!', '+50 XP for joining Smart Zambia!');
-      }, 2000);
+      loadProfileFavorites();
+    }
+
+    async function loadProfileFavorites() {
+      const container = document.getElementById('profileFavorites');
+      const user = window.supabaseAuth?.state?.user;
+      if (!container || !user || !window.supabase) return;
+      container.innerHTML = '<p class="text-sm py-4" style="color:var(--text-secondary)">Loading saved destinations…</p>';
+      try {
+        const { data, error } = await window.supabase
+          .from('favorites')
+          .select('destination_id, destinations(id,name,province,description,image_urls)')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        const favorites = (data || []).filter(row => row.destinations);
+        if (!favorites.length) {
+          container.innerHTML = '<div class="text-center py-8 col-span-full" style="color:var(--text-secondary)"><i class="fas fa-heart text-4xl mb-3 opacity-30"></i><p>No saved destinations yet. Add places from the destination details window.</p></div>';
+          return;
+        }
+        container.innerHTML = favorites.map(row => {
+          const dest = row.destinations;
+          const image = Array.isArray(dest.image_urls) ? dest.image_urls[0] : '';
+          const safeName = String(dest.name || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+          const safeProvince = String(dest.province || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+          return '<article class="favorite-card rounded-2xl overflow-hidden border" style="border-color:var(--border-color);background:var(--bg-card)">' +
+            (image ? '<img src="' + String(image).replace(/["<>]/g,'') + '" alt="" class="w-full h-32 object-cover">' : '') +
+            '<div class="p-4"><h3 class="font-bold" style="color:var(--text-primary)">' + safeName + '</h3>' +
+            '<p class="text-xs mt-1" style="color:var(--text-secondary)">' + safeProvince + '</p>' +
+            '<div class="flex gap-2 mt-3"><button class="text-xs font-bold text-zambia-orange" data-open-favorite="' + row.destination_id + '">Explore</button>' +
+            '<button class="text-xs font-bold text-red-600" data-remove-favorite="' + row.destination_id + '">Remove</button></div></div></article>';
+        }).join('');
+        container.querySelectorAll('[data-remove-favorite]').forEach(button => button.addEventListener('click', async () => {
+          const destinationId = button.dataset.removeFavorite;
+          button.disabled = true;
+          const { error: deleteError } = await window.supabase.from('favorites')
+            .delete().eq('user_id', user.id).eq('destination_id', destinationId);
+          if (deleteError) { showToast(deleteError.message || 'Could not remove saved destination.', 'error'); button.disabled = false; return; }
+          await loadProfileFavorites();
+          showToast('Saved destination removed.', 'success');
+        }));
+        container.querySelectorAll('[data-open-favorite]').forEach(button => button.addEventListener('click', () => {
+          const row = favorites.find(item => item.destination_id === button.dataset.openFavorite);
+          const match = destinations.find(item => item.name === row?.destinations?.name);
+          if (match) openDestination(match.id);
+          else window.location.href = 'tour-marketplace.html?destination=' + encodeURIComponent(row?.destinations?.name || '');
+        }));
+      } catch (error) {
+        console.error('Unable to load saved destinations:', error);
+        container.innerHTML = '<p class="text-sm py-4 text-red-600 col-span-full">Saved destinations could not be loaded: ' + String(error.message || 'Unknown error').replace(/[&<>]/g,'') + '</p>';
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const submitButton = e.submitter || e.target.querySelector('button[type="submit"]');
+
+      if (!window.supabaseAuth) {
+        showToast('Authentication is still loading. Please try again.', 'warning');
+        return;
+      }
+
+      if (submitButton) submitButton.disabled = true;
+      try {
+        const data = await window.supabaseAuth.signIn(email, password);
+        await activateSupabaseUser(data.user, window.supabaseState.profile);
+        showAchievementToast('Welcome Back!', `Hello ${state.user.name}, start exploring Zambia!`);
+      } catch (error) {
+        console.error('Supabase sign-in failed:', error);
+        showToast(error.message || 'Unable to sign in. Please check your details.', 'error');
+      } finally {
+        if (submitButton) submitButton.disabled = false;
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('registerName').value.trim();
+      const email = document.getElementById('registerEmail').value.trim();
+      const password = document.getElementById('registerPassword').value;
+      const submitButton = e.submitter || e.target.querySelector('button[type="submit"]');
+
+      if (!window.supabaseAuth) {
+        showToast('Authentication is still loading. Please try again.', 'warning');
+        return;
+      }
+
+      if (submitButton) submitButton.disabled = true;
+      try {
+        const data = await window.supabaseAuth.signUp(email, password, { full_name: name });
+        if (data.session?.user) {
+          await activateSupabaseUser(data.session.user, window.supabaseState.profile);
+          showAchievementToast('Account Created!', `Welcome ${name}! Your adventure begins.`);
+        } else {
+          showToast('Account created. Check your email to confirm your address, then sign in.', 'success');
+          showLogin();
+          document.getElementById('loginEmail').value = email;
+        }
+      } catch (error) {
+        console.error('Supabase registration failed:', error);
+        showToast(error.message || 'Unable to create your account. Please try again.', 'error');
+      } finally {
+        if (submitButton) submitButton.disabled = false;
+      }
     }
 
     function showRegister() {
@@ -2333,13 +2610,18 @@
       document.getElementById('loginForm').classList.remove('hidden');
     }
 
-    function logout() {
+    async function logout() {
+      try {
+        await window.supabaseAuth.signOut();
+      } catch (error) {
+        console.error('Supabase sign-out failed:', error);
+        showToast(error.message || 'Unable to sign out. Please try again.', 'error');
+        return;
+      }
+
       state.isLoggedIn = false;
       state.user = null;
-      
-      // Clear session
       clearSession();
-      
       document.getElementById('mainApp').classList.add('hidden');
       document.getElementById('loginScreen').classList.remove('hidden');
     }
@@ -2551,7 +2833,7 @@
       }
       
       container.innerHTML = window.civicChallenges.map(challenge => `
-        <div class="rounded-2xl p-6 text-white cursor-pointer transition-all hover:scale-105 hover:shadow-xl ${challenge.color}" onclick="startCivicChallenge('${challenge.id}')">
+        <div class="civic-challenge-card rounded-2xl p-5 text-white cursor-pointer transition-all ${challenge.color}" role="button" tabindex="0" onclick="startCivicChallenge('${challenge.id}')">
           <div class="flex items-center gap-4 mb-4">
             <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
               <i class="fas ${challenge.icon} text-2xl"></i>
@@ -2862,6 +3144,54 @@
         // Save progress
         saveUserData();
       }
+    }
+
+    async function addToWishlistAPI() {
+      const destination = state.currentDestination;
+      const user = window.supabaseAuth?.state?.user;
+      if (!destination) return;
+      if (!user) {
+        showToast('Please sign in to save destinations to your profile.', 'warning');
+        return;
+      }
+      try {
+        const { data: savedDestination, error: lookupError } = await window.supabase
+          .from('destinations')
+          .select('id')
+          .eq('name', destination.name)
+          .maybeSingle();
+        if (lookupError) throw lookupError;
+        if (!savedDestination) {
+          showToast('This destination is not yet connected to the live catalogue. It cannot be saved to your account yet.', 'warning');
+          return;
+        }
+        const { data: existing, error: existingError } = await window.supabase
+          .from('favorites')
+          .select('user_id')
+          .eq('user_id', user.id)
+          .eq('destination_id', savedDestination.id)
+          .maybeSingle();
+        if (existingError) throw existingError;
+        if (!existing) {
+          const { error: insertError } = await window.supabase.from('favorites').insert({
+            user_id: user.id,
+            destination_id: savedDestination.id,
+            collection_name: 'Default'
+          });
+          if (insertError) throw insertError;
+        }
+        if (!state.wishlist.includes(destination.id)) addToWishlist();
+        showToast(existing ? 'This destination is already in your saved places.' : 'Destination saved to your profile.', 'success');
+      } catch (error) {
+        console.error('Unable to save destination:', error);
+        showToast(error.message || 'Unable to save this destination right now.', 'error');
+      }
+    }
+
+    function bookDestinationTour() {
+      if (!state.currentDestination) return;
+      const destinationName = encodeURIComponent(state.currentDestination.name);
+      window.location.href = 'tour-marketplace.html?destination=' + destinationName;
     }
 
     function addToWishlist() {
@@ -4284,8 +4614,23 @@
     // Initialize Easter eggs
     initEasterEggs();
     
-    // Check for existing session on page load
-    loadSession();
+    // Supabase Auth, not the legacy localStorage flag, restores signed-in sessions.
+    window.addEventListener('supabaseAuthChanged', (event) => {
+      const authState = event.detail || {};
+      if (authState.isAuthenticated && !authState.isLoading && authState.user) {
+        if (state.user?.id !== authState.user.id || !state.isLoggedIn) {
+          activateSupabaseUser(authState.user, authState.profile);
+        } else if (authState.profile) {
+          state.score = Number(authState.profile.xp_points || 0);
+          state.level = Number(authState.profile.level || 1);
+        }
+      } else if (!authState.isAuthenticated && !authState.isLoading) {
+        state.isLoggedIn = false;
+        state.user = null;
+        document.getElementById('mainApp').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
+      }
+    });
     
   </script>
 </body>
