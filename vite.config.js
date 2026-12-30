@@ -1,12 +1,25 @@
 import { defineConfig } from 'vite';
 import legacy from '@vitejs/plugin-legacy';
 import { resolve } from 'node:path';
+import { cpSync, mkdirSync } from 'node:fs';
 
 export default defineConfig({
   plugins: [
     legacy({
       targets: ['defaults', 'not IE 11']
-    })
+    }),
+    {
+      name: 'copy-static-source-directories',
+      closeBundle() {
+        const output = resolve('smart-zambia-frontend/dist');
+        for (const directory of ['js', 'css', 'assets']) {
+          const source = resolve('smart-zambia-frontend', directory);
+          const destination = resolve(output, directory);
+          mkdirSync(destination, { recursive: true });
+          cpSync(source, destination, { recursive: true, force: true });
+        }
+      }
+    }
   ],
   // The application is served from this directory while dependencies remain
   // installed at the repository root for Netlify builds.
